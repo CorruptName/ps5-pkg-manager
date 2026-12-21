@@ -1,4 +1,5 @@
 import React from 'react';
+import GroupedTitleCard from '../GroupedTitleCard';
 import SdkBadge from '../SdkBadge';
 import BlurIcon from '../../BlurIcon';
 import { formatBytes, formatVersion } from '../../utils/formatters';
@@ -101,6 +102,7 @@ export default function PackageGridView({ groupedTitles, searchQuery, onSearch, 
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
                 {groupedTitles.slice(currentPage * 60, (currentPage + 1) * 60).map((group, index) => {
+                  if (group.visualMembers) return <GroupedTitleCard key={group.id} members={group.visualMembers} onOpenTitle={handleOpenTitle} />;
                   const isBaseInstalled = group.isBaseInstalled;
                   const hasBaseOnDrive = group.hasBaseOnDrive;
                   const hasNewBase = group.hasNewBase;

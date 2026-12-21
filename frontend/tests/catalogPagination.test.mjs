@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 import React from 'react';
@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 const require = createRequire(import.meta.url);
 const bundle = await build({
-  entryPoints: [new URL('../src/components/views/PackageGridView.jsx', import.meta.url).pathname],
+  entryPoints: [fileURLToPath(new URL('../src/components/views/PackageGridView.jsx', import.meta.url))],
   bundle: true, write: false, format: 'esm', platform: 'node',
   plugins: [{ name: 'shared-react', setup(builder) {
     builder.onResolve({ filter: /^react$/ }, () => ({ path: pathToFileURL(require.resolve('react')).href, external: true }));
@@ -38,4 +38,18 @@ test('shrinking results clamps the visible page to avoid a blank catalog', () =>
   const html = render(49, groups.slice(0, 3));
   assert.equal((html.match(/<h3 /g) || []).length, 3);
   assert.match(html, /title="Title 0"/);
+});
+
+test('a combined card shows separate base and DLC IDs and their own status', () => {
+  const base = { ...groups[0], title_id: 'CUSA03041', title_name: 'Red Dead Redemption 2', base: {},
+    dlcCount: 0, isBaseInstalled: true, sourceName: 'NAS', imagePkg: null };
+  const dlc = { ...groups[1], title_id: 'CUSA08519', title_name: 'Pre-Order Bonuses',
+    dlcCount: 2, isBaseInstalled: false, hasLeftover: true, sourceName: 'NAS' };
+  const html = render(0, [{ id: 'visual:0', visualMembers: [base, dlc] }]);
+  assert.equal((html.match(/<article /g) || []).length, 1);
+  for (const label of ['CUSA03041', 'CUSA08519', 'Base installed for this ID',
+    'Leftovers reported for this ID', 'Pre-Order Bonuses', '2 DLC', 'separate title IDs']) {
+    assert.ok(html.includes(label), label);
+  }
+  assert.ok(!html.includes('Clean Up Leftovers'));
 });
