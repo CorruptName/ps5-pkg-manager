@@ -41,6 +41,8 @@ import Footer from './components/layout/Footer';
 import SmbManagementView from './components/views/SmbManagementView';
 import SettingsView from './components/views/SettingsView';
 import TitleDetailView from './components/views/TitleDetailView';
+import CardGrouping from './components/CardGrouping';
+import { CARD_GROUPS_KEY, readCardGroups, joinCardGroups, leaveCardGroup, visualCards, matchesCard } from './utils/cardGroups';
 import PackageGridView from './components/views/PackageGridView';
 import DrivesView from './components/views/DrivesView';
 
@@ -56,6 +58,15 @@ const CACHE_SCHEMA_STORAGE_KEY = 'pkgmgr_cache_schema_version';
 const CACHE_SCHEMA_VERSION = '1';
 
 export default function App() {
+  const [cardGroups, setCardGroups] = useState(() => {
+    try { return readCardGroups(window.localStorage); } catch (_) { return []; }
+  });
+  const saveCardGroups = (next) => {
+    try {
+      window.localStorage.setItem(CARD_GROUPS_KEY, JSON.stringify(next));
+      setCardGroups(next);
+    } catch (_) { showToast('Could not save card grouping in this browser.', 'error'); }
+  };
   const [isOffline, setIsOffline] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [appVersion, setAppVersion] = useState('');
@@ -270,29 +281,7 @@ export default function App() {
 
   const groupedTitles = useMemo(() => {
     const isAllSources = selectedDrive && selectedDrive.id === '__all__';
-    const filtered = packages.filter((p) => {
-      if (p.filename && p.filename.startsWith('.')) return false;
-      if (!searchQuery.trim()) return true;
-      const q = searchQuery.toLowerCase();
-      let matchLocalized = false;
-      if (p.localized_titles) {
-        let lt = p.localized_titles;
-        if (typeof lt === 'string' && lt.trim().startsWith('{')) {
-          try { lt = JSON.parse(lt); } catch (e) { lt = null; }
-        }
-        if (lt && typeof lt === 'object') {
-          matchLocalized = Object.values(lt).some((v) => typeof v === 'string' && v.toLowerCase().includes(q));
-        }
-      }
-      return (
-        matchLocalized ||
-        (p.title_name && p.title_name.toLowerCase().indexOf(q) !== -1) ||
-        (p.title_id && p.title_id.toLowerCase().indexOf(q) !== -1) ||
-        (p.content_id && p.content_id.toLowerCase().indexOf(q) !== -1) ||
-        (p.app_version && p.app_version.toLowerCase().indexOf(q) !== -1) ||
-        (p.pkg_type && p.pkg_type.toLowerCase().indexOf(q) !== -1)
-      );
-    });
+    const filtered = packages.filter((p) => !p.filename?.startsWith('.'));
 
     const groupMap = new Map();
     for (const pkg of filtered) {
@@ -479,6 +468,9 @@ export default function App() {
       return 0;
     });
   }, [packages, searchQuery, sortBy, settings.move_installed_to_end, selectedDrive, drives]);
+
+  const displayCards = useMemo(() => visualCards(groupedTitles, cardGroups)
+    .filter((card) => matchesCard(card, searchQuery)), [groupedTitles, cardGroups, searchQuery]);
 
   const selectedTitle = useMemo(() => {
     if (!selectedTitleId) return null;
@@ -905,6 +897,10 @@ export default function App() {
             setShowDonateQr={setShowDonateQr}
           />
         ) : selectedTitle ? (
+          <>
+          <CardGrouping key={selectedTitle.id} title={selectedTitle} titles={groupedTitles} groups={cardGroups}
+            onJoin={(from, to) => saveCardGroups(joinCardGroups(cardGroups, from, to))}
+            onLeave={(key) => saveCardGroups(leaveCardGroup(cardGroups, key))} onOpen={handleOpenTitle} />
           <TitleDetailView
             title={selectedTitle}
             onBack={handleBackToPackages}
@@ -919,6 +915,7 @@ export default function App() {
             drives={drives}
             selectedDrive={selectedDrive}
           />
+          </>
         ) : selectedDrive && (settings.smb_shares || []).some((share) => share.id === selectedDrive.id && share.browse_only) ? (
           <SmbFileBrowser key={selectedDrive.id}
             share={settings.smb_shares.find((share) => share.id === selectedDrive.id)}
@@ -927,7 +924,7 @@ export default function App() {
           <PackageGridView
             page={packagePage}
             onPageChange={setPackagePage}
-            groupedTitles={groupedTitles}
+            groupedTitles={displayCards}
             searchQuery={searchQuery}
             onSearch={(q) => setSearchQuery(q)}
             sortBy={sortBy}
