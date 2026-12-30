@@ -20,6 +20,10 @@ export default function Header({ appVersion, storage, showSettings, showSmbPage,
   const usbUsedPct = Math.min(100, Math.max(0, (usbUsed / usbTotal) * 100));
   return (
     <header className="border-b border-white/10 bg-[#12131a] px-4 py-3 sm:px-6">
+      <nav aria-label="Application navigation" className="flex gap-3 mb-3 text-sm">
+        <button onClick={onBackToDrives} className="ps5-focus-item px-3 py-2 border border-white/20 rounded">Drives</button>
+        <a href="/admin/" className="ps5-focus-item px-3 py-2 border border-white/20 rounded">Store Admin</a>
+      </nav>
       {/* Top Header Bar (Non-sticky, hides naturally when scrolling down) */}
         <div className="w-full flex items-center justify-between">
           <div className="flex items-center space-x-3">

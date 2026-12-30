@@ -1,4 +1,5 @@
 # PKG Manager Makefile
+.DEFAULT_GOAL := all
 
 PYTHON := python3
 CC     := /opt/ps5-payload-sdk/bin/prospero-clang
@@ -53,6 +54,49 @@ ASSET_HEADERS      := $(ASSET_HEADER) $(MANIFEST_HEADER) $(FAVICON_SVG_HEADER) $
 
 CFLAGS := -Os -Wall -Wno-visibility -DPS5_BUILD -D_BSD_SOURCE -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_THREADSAFE=2 -DSQLITE_OMIT_WAL -DPKGMGR_BUILD_COMMIT=\"$(BUILD_COMMIT)\" -DPKGMGR_BUILD_DATE=\"$(BUILD_DATE)\" -ffunction-sections -fdata-sections $(INCLUDES)
 LDFLAGS := -Wl,--gc-sections
+
+# Experimental Store UI port. Default builds retain the original frontend only.
+# Includes persistent admin APIs and queue bridge; Store runtime launch is pending.
+STORE_UI ?= 0
+STORE_COMBINED ?= 0
+ifeq ($(STORE_COMBINED),1)
+ifneq ($(STORE_UI),1)
+$(error STORE_COMBINED=1 requires STORE_UI=1)
+endif
+STORE_RUNTIME_ELF ?= store/client/apps/native-store-client/build-store-windows/NativeStore.elf
+endif
+ifeq ($(STORE_UI),1)
+STORE_DEPS_PREFIX ?= $(TARGET)
+STORE_CFLAGS := -DPKGMGR_STORE_UI -I$(STORE_DEPS_PREFIX)/include
+STORE_HEADERS := include/assets_store_admin.h include/assets_store_defaults.h
+STORE_SRCS := src/store_art.c src/store_state.c src/store_api.c src/store_queue_bridge.c src/store_projection.c
+STORE_LIBS := -L$(STORE_DEPS_PREFIX)/lib -ljansson -lsodium
+ifeq ($(STORE_COMBINED),1)
+STORE_CFLAGS += -DPKGMGR_COMBINED_STORE
+STORE_SRCS += src/store_runtime.c build/store_runtime_blob.S
+endif
+endif
+
+build/store_runtime_blob.S: $(STORE_RUNTIME_ELF) tools/gen_store_runtime_blob.py
+	$(PYTHON) tools/gen_store_runtime_blob.py $(STORE_RUNTIME_ELF) $@
+
+.PHONY: store-mode-check
+build/store-ui-mode: store-mode-check
+	@mkdir -p build
+	@printf '%s\n' '$(STORE_UI):$(STORE_COMBINED)' > $@.tmp
+	@cmp -s $@.tmp $@ || cp $@.tmp $@
+	@rm -f $@.tmp
+
+.PHONY: store-admin-build
+store-admin-build:
+	cd store/backend/admin-app && npm ci && npm run build
+	$(PYTHON) tools/gen_store_admin_assets.py store/backend/web include/assets_store_admin.h
+
+include/assets_store_admin.h: $(shell find store/backend/admin-app/src -type f) store/backend/admin-app/package.json store/backend/admin-app/package-lock.json store/backend/admin-app/tsconfig.json store/backend/admin-app/index.html store/backend/admin-app/vite.config.ts tools/gen_store_admin_assets.py
+	$(MAKE) store-admin-build
+
+include/assets_store_defaults.h: tools/gen_store_defaults.cjs store/backend/src/native-store-layout.js store/backend/src/store-placeholder.js store/backend/src/store-ems-projection.js
+	node tools/gen_store_defaults.cjs $@
 
 # Host test build (uses tests/mock_smb.c instead of real libsmb2; MHD not needed)
 TEST_CFLAGS := -g -O0 -Wall -Wextra -Iinclude -Ideps/libsmb2/include -Ideps/libsmb2/include/smb2 -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_THREADSAFE=2 -DSQLITE_OMIT_WAL -DPKGMGR_BUILD_COMMIT=\"$(BUILD_COMMIT)\" -DPKGMGR_BUILD_DATE=\"$(BUILD_DATE)\"
@@ -118,15 +162,15 @@ build/libsmb2/lib/libsmb2.a: build/libsmb2-src/.prepared
 	$(SMB2_CMAKE) -S build/libsmb2-src -B build/libsmb2 -DBUILD_SHARED_LIBS=OFF -DCMAKE_BUILD_TYPE=Release -DENABLE_LIBKRB5=OFF -DENABLE_GSSAPI=OFF -DENABLE_LIBDCERPC=OFF
 	$(MAKE) -C build/libsmb2 -j$$(getconf _NPROCESSORS_ONLN)
 
-$(INSTALL_HELPER): Makefile src/install_helper.c src/install_ipc.c include/install_ipc.h include/install_service.h include/install_appinst.h include/version.h
+$(INSTALL_HELPER): Makefile src/install_helper.c src/install_ipc.c src/install_native_status.c src/install_helper_boot.c src/install_helper_entry.S include/install_ipc.h include/install_service.h include/install_appinst.h include/version.h
 	mkdir -p build
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ src/install_helper.c src/install_ipc.c -lpthread \
-		-lSceNetCtl -lSceUserService -lSceSystemService -lSceAppInstUtil -lSceNet
+	$(CC) $(CFLAGS) $(LDFLAGS) -Wl,-e,pkgmgr_install_entry -fno-builtin -o $@ src/install_helper.c src/install_ipc.c src/install_native_status.c src/install_helper_boot.c src/install_helper_entry.S -lpthread -ldl \
+		-lSceNetCtl -lSceUserService -lSceSystemService -lSceNet
 	$(STRIP) $@
 
-$(ELF): $(ASSET_HEADERS) $(LIBSMB2) $(SRCS) $(SRCS_WS) $(SRCS_INSTALL_SERVICE) $(INSTALL_HELPER) $(wildcard include/*.h)
+$(ELF): Makefile build/store-ui-mode $(STORE_HEADERS) $(STORE_SRCS) $(ASSET_HEADERS) $(LIBSMB2) $(SRCS) $(SRCS_WS) $(SRCS_INSTALL_SERVICE) $(INSTALL_HELPER) $(wildcard include/*.h)
 	@echo "Building $(ELF)..."
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $(ELF) $(SRCS) $(SRCS_WS) $(SRCS_INSTALL_SERVICE) $(LIBS)
+	$(CC) $(CFLAGS) $(STORE_CFLAGS) $(LDFLAGS) -o $(ELF) $(SRCS) $(SRCS_WS) $(SRCS_INSTALL_SERVICE) $(STORE_SRCS) $(LIBS) $(STORE_LIBS)
 	@echo "Stripping $(ELF)..."
 	$(STRIP) $(ELF)
 
@@ -136,7 +180,9 @@ clean:
 
 test-install-service:
 	mkdir -p build
-	cc $(TEST_CFLAGS) -DINSTALL_HELPER_TEST -o build/test_install_service tests/test_install_service.c src/install_service.c src/install_ipc.c src/install_helper.c -lpthread
+	cc $(TEST_CFLAGS) -o build/test_install_native_status tests/test_install_native_status.c src/install_native_status.c
+	./build/test_install_native_status
+	cc $(TEST_CFLAGS) -DINSTALL_HELPER_TEST -o build/test_install_service tests/test_install_service.c src/install_service.c src/install_ipc.c src/install_helper.c src/install_native_status.c -lpthread
 	./build/test_install_service
 	cc $(TEST_CFLAGS) -o build/test_install_process tests/test_install_process.c tests/install_helper_fixture.S src/install_process.c src/install_ipc.c -lpthread
 	./build/test_install_process

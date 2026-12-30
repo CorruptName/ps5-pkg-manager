@@ -585,9 +585,9 @@ static int installer_wait_for_part(const uint8_t *package_uuid, const char *pkg_
             pthread_mutex_unlock(&g_installer_mutex);
 
             if (is_disc) {
-                ps5_notify("Disc %u detected! Resuming install...", part_index);
+                ps5_notify_debug("Disc %u detected! Resuming install...", part_index);
             } else {
-                ps5_notify("Part %u detected! Resuming install...", part_index);
+                ps5_notify_debug("Part %u detected! Resuming install...", part_index);
             }
             return 0;
         }
@@ -1264,7 +1264,7 @@ static void *stream_installer_worker(void *arg) {
     pthread_mutex_unlock(&g_installer_mutex);
 
     if (is_filesystem_install) {
-        ps5_notify("Direct storage install started. Track progress in PS5 menu.");
+        ps5_notify_debug("Direct storage install started. Track progress in PS5 menu.");
     }
 
     if (is_filesystem_install && worker_pkg_path[0] != '\0') {
@@ -1390,7 +1390,7 @@ static void *stream_installer_worker(void *arg) {
         snprintf(g_status.prompt_message, sizeof(g_status.prompt_message),
                  "Installing via direct storage. Track progress in the PS5 home menu. (Tip: connect to any network to see detailed real-time progress here).");
         pthread_mutex_unlock(&g_installer_mutex);
-        ps5_notify("Direct storage install started. Track progress in PS5 menu.");
+        ps5_notify_debug("Direct storage install started. Track progress in PS5 menu.");
 
         ret = install_service_start(&service, target_uri, disp_name, "", &info,
                                     install_request_canceled);
@@ -1431,6 +1431,7 @@ static void *stream_installer_worker(void *arg) {
     }
 
     pthread_mutex_lock(&g_installer_mutex);
+    g_status.native_accepted = 1;
     if (info.content_id[0] != '\0') {
         strncpy(g_status.content_id, info.content_id, sizeof(g_status.content_id) - 1);
         if (g_status.title_id[0] == '\0' || strcmp(g_status.title_id, "UNKNOWN") == 0) {
@@ -1460,6 +1461,7 @@ static void *stream_installer_worker(void *arg) {
     /* Monitor package stream delivery and console installation */
     time_t last_log_time = time(NULL);
     uint64_t last_log_bytes = 0;
+    int monitoring_lost = 0;
     int stream_done = 0;
     time_t stream_done_time = 0;
 
@@ -1483,30 +1485,30 @@ static void *stream_installer_worker(void *arg) {
         pthread_mutex_unlock(&g_installer_mutex);
         if (!keep_going) break;
 
-        /* Always poll the helper, including when the service supplied no ID,
-         * so a dead helper cannot be mistaken for ongoing installation. */
+        /* Admission already succeeded. Losing telemetry must not take away
+         * the source URL still owned by Downloads or release the queue slot. */
         int is_sys_done = 0;
-        {
+        if (!monitoring_lost) {
             SceAppInstallStatusInstalled sys_status;
             memset(&sys_status, 0, sizeof(sys_status));
             int status_ret = install_service_status(&service, &sys_status);
             if (status_ret == INSTALL_SERVICE_CANCELED) break;
-            if (status_ret == INSTALL_SERVICE_DISCONNECTED || status_ret == INSTALL_SERVICE_TIMEOUT) {
-                install_log("[INSTALLER] Lost helper pid=%d (code %d)", (int)service.pid, status_ret);
+            if (status_ret != 0 || (sys_status.error_info.error_code == 0 &&
+                (!sys_status.status[0] || strcmp(sys_status.status, "none") == 0))) {
+                monitoring_lost = 1;
+                install_log("[INSTALLER] Status monitoring unavailable pid=%d code=%d; preserving accepted download and stream session",
+                            (int)service.pid, status_ret);
                 pthread_mutex_lock(&g_installer_mutex);
                 if (!g_cancel_stream && g_monitor_running) {
-                    g_status.is_installing = 0;
-                    g_status.failed = 1;
-                    g_status.error_code = status_ret;
-                    strncpy(g_status.status_str, "error", sizeof(g_status.status_str) - 1);
                     snprintf(g_status.prompt_message, sizeof(g_status.prompt_message),
-                             "Install helper stopped responding (code %d)", status_ret);
+                             "Status monitoring unavailable. Download remains available; check PS5 Downloads. Cancel this transfer here when finished.");
                 }
                 pthread_mutex_unlock(&g_installer_mutex);
-                break;
+                /* Keep the admitted job busy. No resubmission, inferred success,
+                 * finalization timeout, or stream teardown on telemetry loss. */
             }
-            if (status_ret == 0) {
-                if (sys_status.error_info.error_code != 0 || strcmp(sys_status.status, "error") == 0 || strcmp(sys_status.status, "none") == 0) {
+            if (!monitoring_lost && status_ret == 0) {
+                if (sys_status.error_info.error_code != 0 || strcmp(sys_status.status, "error") == 0) {
                     if (!is_filesystem_install && can_fallback_to_direct &&
                         (uint32_t)sys_status.error_info.error_code == 0x80B21121u) {
                         install_log("[INSTALLER] Network not connected (0x80B21121) during status poll; falling back to direct storage install for %s", worker_pkg_path);
@@ -1532,7 +1534,7 @@ static void *stream_installer_worker(void *arg) {
                         snprintf(g_status.prompt_message, sizeof(g_status.prompt_message),
                                  "Installing via direct storage. Track progress in the PS5 home menu. (Tip: connect to any network to see detailed real-time progress here).");
                         pthread_mutex_unlock(&g_installer_mutex);
-                        ps5_notify("Direct storage install started. Track progress in PS5 menu.");
+                        ps5_notify_debug("Direct storage install started. Track progress in PS5 menu.");
 
                         int fb_ret = install_service_start(&service, target_uri, disp_name, "", &info,
                                                            install_request_canceled);
@@ -1637,7 +1639,7 @@ static void *stream_installer_worker(void *arg) {
                         pthread_mutex_lock(&g_installer_mutex);
                         installer_complete_locked();
                         pthread_mutex_unlock(&g_installer_mutex);
-                        ps5_notify("%s is ready to play!", g_status.title_name[0] ? g_status.title_name : clean_pkg_name);
+                        ps5_notify_debug("%s is ready to play!", g_status.title_name[0] ? g_status.title_name : clean_pkg_name);
                         break;
                     }
                 }
@@ -1645,7 +1647,7 @@ static void *stream_installer_worker(void *arg) {
         }
 
         /* Check if 100% of bytes have been delivered */
-        if (!is_filesystem_install && !stream_done && total > 0 && down >= total) {
+        if (!monitoring_lost && !is_filesystem_install && !stream_done && total > 0 && down >= total) {
             stream_done = 1;
             stream_done_time = time(NULL);
             install_log("[INSTALLER] Stream transfer 100%% complete (%llu / %llu bytes). Waiting for system finalization...",
@@ -1660,14 +1662,14 @@ static void *stream_installer_worker(void *arg) {
         /* Once all stream bytes are sent, check if app has been registered installed.
          * Base presence alone is NOT enough for updates/DLC (base already exists):
          * gate those on DLC content_id or installed version >= PKG version. */
-        if (!is_filesystem_install && stream_done) {
+        if (!monitoring_lost && !is_filesystem_install && stream_done) {
             if (time(NULL) - stream_done_time >= 3 && title_id_copy[0] != '\0') {
                 int verified = check_package_verified_installed(title_id_copy, kind_copy, content_copy, expect_ver);
                 if (verified) {
                     pthread_mutex_lock(&g_installer_mutex);
                     installer_complete_locked();
                     pthread_mutex_unlock(&g_installer_mutex);
-                    ps5_notify("%s is ready to play!", g_status.title_name[0] ? g_status.title_name : clean_pkg_name);
+                    ps5_notify_debug("%s is ready to play!", g_status.title_name[0] ? g_status.title_name : clean_pkg_name);
                     break;
                 }
             }
@@ -1733,7 +1735,7 @@ static void *stream_installer_worker(void *arg) {
         snprintf(g_status.prompt_message, sizeof(g_status.prompt_message),
                  "Installing via direct storage. Track progress in the PS5 home menu. (Tip: connect to any network to see detailed real-time progress here).");
         pthread_mutex_unlock(&g_installer_mutex);
-        ps5_notify("Direct storage install started. Track progress in PS5 menu.");
+        ps5_notify_debug("Direct storage install started. Track progress in PS5 menu.");
 
         usleep(50000);
 
@@ -2053,12 +2055,12 @@ static int installer_start_internal(const char *pkg_path) {
     pthread_mutex_unlock(&g_installer_mutex);
     if (notify_multipart) {
         if (is_disc_start) {
-            ps5_notify("Installing %s (Disc 1 of %u)...", notify_title, notify_total);
+            ps5_notify_debug("Installing %s (Disc 1 of %u)...", notify_title, notify_total);
         } else {
-            ps5_notify("Installing %s (Part 1 of %u)...", notify_title, notify_total);
+            ps5_notify_debug("Installing %s (Part 1 of %u)...", notify_title, notify_total);
         }
     } else {
-        ps5_notify("Installing %s...", notify_title);
+        ps5_notify_debug("Installing %s...", notify_title);
     }
     return 0;
 }
@@ -2231,7 +2233,7 @@ static int installer_start_live_internal(const char *live_uri) {
             sizeof(notify_title) - 1);
     notify_title[sizeof(notify_title) - 1] = '\0';
     pthread_mutex_unlock(&g_installer_mutex);
-    ps5_notify("Installing %s (live)...", notify_title);
+    ps5_notify_debug("Installing %s (live)...", notify_title);
     return 0;
 }
 
@@ -2275,7 +2277,7 @@ int installer_cancel_path(const char *expected_path) {
     pthread_mutex_lock(&g_installer_mutex);
     g_cancel_cleanup = 0;
     pthread_mutex_unlock(&g_installer_mutex);
-    ps5_notify("Installation canceled");
+    ps5_notify_debug("Installation canceled");
     return 0;
 }
 

@@ -18,6 +18,9 @@
 #include "ws_upload.h"
 #include "notification.h"
 #include "app_installer.h"
+#ifdef PKGMGR_COMBINED_STORE
+#include "store_runtime.h"
+#endif
 
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -184,7 +187,7 @@ int main(int argc, char **argv) {
 #endif
     static const char services_done[] = "[PKG Manager] service initialization complete\n";
     (void)write(STDOUT_FILENO, services_done, sizeof(services_done) - 1);
-    ps5_notify("PKG Manager v%s starting...", PKGMGR_VERSION);
+    ps5_notify_debug("PKG Manager v%s starting...", PKGMGR_VERSION);
 
     int port = DEFAULT_HTTP_PORT;
     char server_url[128];
@@ -203,6 +206,13 @@ int main(int argc, char **argv) {
     pkg_scanner_init();
 
     printf("[PKG Manager] Starting HTTP server on port %d...\n", port);
+#ifdef PKGMGR_COMBINED_STORE
+    if (port != DEFAULT_HTTP_PORT) {
+        ps5_notify("PKG Manager Store requires port 8844.");
+        installer_shutdown();
+        return 1;
+    }
+#endif
     if (http_server_start(port) != 0) {
         fprintf(stderr, "[PKG Manager] Failed to start HTTP server on port %d!\n", port);
         ps5_notify("PKG Manager: HTTP server failed to start on port %d", port);
@@ -219,8 +229,17 @@ int main(int argc, char **argv) {
     if (pkg_scanner_has_manifest()) {
         found_count = (int)pkg_scanner_get_count();
         printf("[PKG Manager] Loaded %d package(s) on startup from cache manifest.\n", found_count);
+#ifdef PKGMGR_COMBINED_STORE
+        /* A manifest is a fast starting point, not proof that NAS paths still
+         * exist. Finish the existing incremental rescan before Store snapshots
+         * and package IDs are published. Failed sources retain their cache. */
+        ps5_notify_debug("PKG Manager: refreshing catalog before opening Store...");
+        int changed = 0;
+        found_count = pkg_scanner_scan_quick(NULL, &changed);
+        install_log("[STORE] Startup catalog refresh complete: packages=%d changed=%d", found_count, changed);
+#endif
     } else {
-        ps5_notify("PKG Manager: server ready on port %d; scanning packages...", port);
+        ps5_notify_debug("PKG Manager: server ready on port %d; scanning packages...", port);
         found_count = pkg_scanner_scan();
         printf("[PKG Manager] Initial scan found %d package(s) on startup.\n", found_count);
     }
@@ -231,18 +250,24 @@ int main(int argc, char **argv) {
     }
 
     if (strcmp(current_ip, "unknown") != 0) {
-        ps5_notify("PKG Manager v%s\nFound %d package(s)\nhttp://%s:%d",
+        ps5_notify_debug("PKG Manager v%s\nFound %d package(s)\nhttp://%s:%d",
                    PKGMGR_VERSION, found_count, current_ip, port);
     } else {
-        ps5_notify("PKG Manager v%s\nFound %d package(s)\nPort: %d",
+        ps5_notify_debug("PKG Manager v%s\nFound %d package(s)\nPort: %d",
                    PKGMGR_VERSION, found_count, port);
     }
 
     printf("[PKG Manager] Running. Press Ctrl+C or kill process to terminate.\n");
+#ifdef PKGMGR_COMBINED_STORE
+    store_runtime_start_if_ready();
+#endif
 
     /* Watchdog and main loop */
     int network_check_timer = 0;
     while (g_running) {
+#ifdef PKGMGR_COMBINED_STORE
+        store_runtime_start_if_ready();
+#endif
         usleep(100000); /* 100ms sleep */
 
         if (http_server_exit_requested()) {

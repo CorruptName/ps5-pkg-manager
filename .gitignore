@@ -40,6 +40,8 @@ include/assets_*.h
 # Frontend & Node
 node_modules/
 frontend/dist/
+store/backend/web/
+store/backend/admin-app/*.tsbuildinfo
 .npm/
 .vite/
 

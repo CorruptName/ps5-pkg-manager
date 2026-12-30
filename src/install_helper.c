@@ -5,6 +5,10 @@
 #include "version.h"
 
 #include <errno.h>
+#if !defined(INSTALL_HELPER_TEST)
+#include <dlfcn.h>
+#endif
+#include <stdlib.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <pthread.h>
@@ -45,6 +49,38 @@ static void helper_phase_log(const char *fmt, ...) {
     }
 }
 
+#if !defined(INSTALL_HELPER_TEST)
+/* Loading AppInstUtil can block before main on 13.60. Defer it until IPC
+ * and the parent watchdog exist, so a timed-out startup can be retired. */
+static int (*helper_app_init)(void);
+static int (*helper_app_term)(void);
+static int (*helper_app_install)(const pkg_metadata_t *, pkg_info_t *, playgo_info_t *);
+static int (*helper_app_status)(const char *, SceAppInstallStatusInstalled *);
+static int load_install_api(void) {
+    helper_phase_log("[HELPER] loading AppInstUtil after IPC/watchdog startup\n");
+    void *module = dlopen("libSceAppInstUtil.sprx", RTLD_NOW);
+    if (!module) {
+        helper_phase_log("[HELPER] AppInstUtil module load failed\n");
+        return INSTALL_SERVICE_UNAVAILABLE;
+    }
+    helper_app_init = (void *)dlsym(module, "sceAppInstUtilInitialize");
+    helper_app_term = (void *)dlsym(module, "sceAppInstUtilTerminate");
+    helper_app_install = (void *)dlsym(module, "sceAppInstUtilInstallByPackage");
+    helper_app_status = (void *)dlsym(module, "sceAppInstUtilGetInstallStatus");
+    helper_phase_log("[HELPER] AppInstUtil exports init=%d terminate=%d install=%d status=%d\n",
+                    helper_app_init != NULL, helper_app_term != NULL,
+                    helper_app_install != NULL, helper_app_status != NULL);
+    return helper_app_init && helper_app_term && helper_app_install && helper_app_status
+        ? 0 : INSTALL_SERVICE_UNAVAILABLE;
+}
+#define sceAppInstUtilInitialize helper_app_init
+#define sceAppInstUtilTerminate helper_app_term
+#define sceAppInstUtilInstallByPackage helper_app_install
+#define sceAppInstUtilGetInstallStatus helper_app_status
+#else
+static int load_install_api(void) { return 0; }
+#endif
+
 typedef struct {
     int fd;
     atomic_int done;
@@ -60,8 +96,8 @@ static void *watch_parent(void *arg) {
         if (ret > 0) {
             char byte;
             ssize_t n = recv(watch->fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT);
-            if (n == 0 || (pfd.revents & (POLLHUP | POLLNVAL))) _exit(0);
-            if (n < 0 && errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK) _exit(0);
+            if (n == 0 || (pfd.revents & (POLLHUP | POLLNVAL))) exit(0);
+            if (n < 0 && errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK) exit(0);
             usleep(10000);
         }
     }
@@ -80,7 +116,19 @@ static int register_shortcut(const char *title_id, const char *directory) {
     (void)title_id;
     (void)directory;
 #endif
+#if defined(INSTALL_HELPER_TEST)
     return sceAppInstUtilAppInstallAll(NULL);
+#else
+    // Some firmware modules omit this optional shortcut API. Resolve it only
+    // for a shortcut request, so its absence cannot prevent package installs
+    // (or even main/IPC diagnostics) from starting.
+    int (*install_all)(void *) = (int (*)(void *))dlsym(RTLD_DEFAULT, "sceAppInstUtilAppInstallAll");
+    if (!install_all) {
+        helper_phase_log("[HELPER] optional shortcut API unavailable\n");
+        return INSTALL_SERVICE_UNAVAILABLE;
+    }
+    return install_all(NULL);
+#endif
 }
 
 int install_helper_serve(int fd) {
@@ -95,8 +143,11 @@ int install_helper_serve(int fd) {
     }
     int64_t began = install_ipc_now_ms();
     errno = 0;
-    helper_phase_log("[HELPER] serve: calling sceAppInstUtilInitialize()...\n");
-    int initialized = sceAppInstUtilInitialize();
+    int initialized = load_install_api();
+    if (initialized == 0) {
+        helper_phase_log("[HELPER] serve: calling sceAppInstUtilInitialize()...\n");
+        initialized = sceAppInstUtilInitialize();
+    }
     int init_errno = errno;
     helper_phase_log("[HELPER] serve: sceAppInstUtilInitialize() returned 0x%08X (errno=%d)\n",
                      (unsigned)initialized, init_errno);
@@ -120,9 +171,13 @@ int install_helper_serve(int fd) {
     if (tr_res != 0 || initialized != 0)
         goto done;
 
+    unsigned status_queries = 0;
     for (;;) {
         install_ipc_request_t request;
-        if (install_ipc_transfer(fd, &request, sizeof(request), 0, 120000, NULL) != 0) {
+        int request_rc = install_ipc_transfer(fd, &request, sizeof(request), 0, 120000, NULL);
+        if (request_rc != 0) {
+            helper_phase_log("[HELPER] request receive ended rc=%d errno=%d status_queries=%u\n",
+                             request_rc, errno, status_queries);
             break;
         }
         if (request.magic != INSTALL_IPC_MAGIC || request.version != INSTALL_IPC_VERSION ||
@@ -163,8 +218,15 @@ int install_helper_serve(int fd) {
             helper_phase_log("[HELPER] serve: sceAppInstUtilInstallByPackage returned 0x%08X cid=%s errno=%d\n",
                              (unsigned)response.result, info.content_id, errno);
         } else if (request.op == INSTALL_IPC_STATUS && installed) {
-            response.result = sceAppInstUtilGetInstallStatus(info.content_id, &response.status);
-            response.status.status[sizeof(response.status.status) - 1] = '\0';
+            ++status_queries;
+            if (status_queries <= 3 || status_queries % 30 == 0)
+                helper_phase_log("[HELPER] status query=%u begin abi_bytes=%zu\n",
+                                 status_queries, sizeof(response.status));
+            response.result = install_query_native_status(sceAppInstUtilGetInstallStatus,
+                                                          info.content_id, &response.status);
+            if (status_queries <= 3 || status_queries % 30 == 0 || response.result != 0)
+                helper_phase_log("[HELPER] status query=%u returned=0x%08X phase=%.16s\n",
+                                 status_queries, (unsigned)response.result, response.status.status);
         } else if (request.op == INSTALL_IPC_SHORTCUT && !used) {
             used = 1;
             response.result = register_shortcut(request.title_id, request.directory);
@@ -198,14 +260,15 @@ extern int sceUserServiceInitialize(int *priority);
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
-    signal(SIGPIPE, SIG_IGN);
-
+    static const char entered[] = "[HELPER] main entered; SDK initialization complete\n";
+    write(STDOUT_FILENO, entered, sizeof(entered) - 1);
     mkdir("/data/pkgmgr", 0777);
     int fd = open("/data/pkgmgr/helper-log.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
     if (fd >= 0) close(fd);
 
-    helper_phase_log("[HELPER] entered main() pid=%d ppid=%d uid=%d\n",
-                     (int)getpid(), (int)getppid(), (int)getuid());
+    helper_phase_log("[HELPER] entered main() pid=%d uid=%d\n",
+                     (int)getpid(), (int)getuid());
+    signal(SIGPIPE, SIG_IGN);
 #if defined(__Prospero__) || defined(PS5_BUILD)
     long r = syscall(SYS_thr_set_name, -1, "pkgmgr-inst.elf");
     helper_phase_log("[HELPER] thr_set_name name=pkgmgr-inst.elf result=%ld errno=%d\n",
@@ -252,13 +315,13 @@ int main(int argc, char **argv) {
     if (!connected) {
         helper_phase_log("[HELPER] failed to connect to IPC port %d: errno=%d (%s)\n",
                          INSTALL_IPC_PORT, last_errno, strerror(last_errno));
-        _exit(2);
+        exit(2);
     }
 
     helper_phase_log("[HELPER] connected to IPC\n");
     int ret = install_helper_serve(sock);
     helper_phase_log("[HELPER] install_helper_serve returned %d, exiting\n", ret);
     close(sock);
-    _exit(ret);
+    exit(ret);
 }
 #endif

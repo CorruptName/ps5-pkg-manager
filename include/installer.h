@@ -12,6 +12,7 @@
 
 typedef struct {
     int is_installing;
+    int native_accepted; /* Set only after AppInstUtil acknowledges submission. */
     char pkg_path[512];
     char title_id[32];
     char title_name[256];

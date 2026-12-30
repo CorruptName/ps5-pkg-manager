@@ -1,0 +1,15 @@
+{
+  "profile": "pkgmgr-native-store-test",
+  "firmwareTestTarget": "13.60",
+  "consoleTested": true,
+  "sha256": "1ba30cabd4b7eef7d630a9c194346478e1603f2f4acd1ac7cc87348586ea9fd6",
+  "bytes": 6020448,
+  "embeddedStoreSha256": "3b493eec5b726ca11c3a3b8179278746095fe6712bab77d1af219942399830c6",
+  "libsmb2Sha256": "384642a260e932a9a8a2b6b6565da7654b92596cf31c30ac80ca13cf068ba4bb",
+  "revision": 33,
+  "artifact": "pkgmgr-store-13.60-r33.elf",
+  "embeddedInstallerSha256": "457bdc671b54b950299dc1bb3b1980a7302d519bcc03fabc84f9d37a45a11a28",
+  "installIpcVersion": 3,
+  "hostValidation": "37 compiled renderer and 34 UI tests passed. Stable meter key, backing image, delayed and stale loads, rate smoothing, 29 available add-ons, native Circle, three catalog replays and PNG tests checked locally. Embedded Store and admin verified. Installer and SMB library unchanged.",
+  "consoleValidation": "The console owner confirmed that revision 33 was tested on firmware 13.60 and the install progress flicker fix works."
+}

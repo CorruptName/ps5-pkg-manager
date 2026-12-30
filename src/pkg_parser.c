@@ -829,6 +829,29 @@ void pkg_parser_parse_param_sfo(const uint8_t *sfo, size_t sfo_len, char *out_ti
     }
 }
 
+void pkg_record_background(pkg_detail_t *out, const char *name, uint64_t container,
+                           uint32_t offset, uint32_t size) {
+    if (!size || size >= 10 * 1024 * 1024 || container >= out->file_size ||
+        offset >= out->file_size - container || size > out->file_size - container - offset)
+        return;
+    char path[32];
+    size_t n=0;
+    for (; name[n]; ++n) {
+        if (n >= sizeof(path)-1) return;
+        path[n] = name[n]=='\\' ? '/' : (char)tolower((unsigned char)name[n]);
+    }
+    path[n]=0;
+    const char *file=path;
+    if (!strncmp(path,"image0/sce_sys/",15)) file+=15;
+    else if (!strncmp(path,"app0/sce_sys/",13)) file+=13;
+    else if (!strncmp(path,"sce_sys/",8)) file+=8;
+    if (strcmp(file,"pic0.png") && strcmp(file,"pic1.png")) return;
+    int which=file[3]-'0';
+    if (out->picture_size[which]) return;
+    out->picture_offset[which]=container+offset;
+    out->picture_size[which]=size;
+}
+
 int pkg_parser_parse(const char *file_path, pkg_detail_t *out) {
     if (!file_path || !out) {
         return -1;
@@ -1071,6 +1094,7 @@ int pkg_parser_parse(const char *file_path, pkg_detail_t *out) {
         }
     }
 
+    out->pictures_checked = str_table != NULL || str_table_sz == 0;
     int has_playgo_chunk_patch = 0;
     int has_delta_patch = 0;
     int has_base_app_metadata = 0;
@@ -1150,6 +1174,8 @@ int pkg_parser_parse(const char *file_path, pkg_detail_t *out) {
                 free(sfo_buf);
             }
         }
+
+        pkg_record_background(out, name, cnt_offset, data_off, data_sz);
 
         /* 3. icon0.png: cap size so a crafted table can't trigger a ~4GB
          * malloc downstream, and validate the range fits inside the file. */

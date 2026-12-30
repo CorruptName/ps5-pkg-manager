@@ -6,6 +6,7 @@
  */
 
 #include "smb_client.h"
+#include "scan_path.h"
 #include "smb_debug_log.h"
 #include "pkg_cache.h"
 #include "pkg_parser.h"
@@ -847,7 +848,7 @@ static int scan_smb_dir(struct smb2_context *ctx, const smb_share_config_t *cfg,
                         const char *sub_dir, int depth,
                         int skip_unreadable_subdirs,
                         smb_pkg_callback_t pkg_cb, void *user_data) {
-    if (depth > 4) return 0;
+    if (depth > 4 || scan_path_hidden(sub_dir)) return 0;
 
     const char *open_path = sub_dir;
     while (*open_path == '/') open_path++;
@@ -1542,6 +1543,7 @@ int smb_client_parse_pkg(const char *smb_url, pkg_detail_t *out) {
         }
     }
 
+    out->pictures_checked = str_table != NULL || str_table_sz == 0;
     int has_playgo_chunk_patch = 0;
     int has_delta_patch = 0;
     int has_base_app_metadata = 0;
@@ -1621,6 +1623,8 @@ int smb_client_parse_pkg(const char *smb_url, pkg_detail_t *out) {
                 free(sfo_buf);
             }
         }
+
+        pkg_record_background(out, name, cnt_offset, data_off, data_sz);
 
         /* 3. icon0.png */
         if ((type == 0x1200 || strcmp(name, "icon0.png") == 0) && data_sz > 0) {

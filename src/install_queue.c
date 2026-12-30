@@ -22,8 +22,9 @@ typedef struct {
     uint64_t downloaded;
     float progress;
     int direct_storage, waiting_for_disc;
+    int native_accepted, native_result;
     char prompt[256];
-    time_t seen, selected, checked, finished;
+    time_t created, seen, selected, checked, finished;
 } queue_job_t;
 
 static queue_job_t *jobs;
@@ -121,7 +122,7 @@ static void revalidate_dependents(const char *title_id) {
 
 /* Queue entries are bounded. Finished history is only discarded explicitly,
  * so an unavailable source keeps its metadata and a stable Retry action. */
-int install_queue_add(const install_queue_request_t *requests, size_t count, uint64_t *ids) {
+static int add_requests(const install_queue_request_t *requests, size_t count, uint64_t *ids, int store) {
     if (!requests || !count || count > INSTALL_QUEUE_MAX_JOBS) return -1;
     for (size_t i = 0; i < count; i++) {
         const install_queue_request_t *r = &requests[i];
@@ -144,7 +145,7 @@ int install_queue_add(const install_queue_request_t *requests, size_t count, uin
         const char *key = r->owner[0] ? r->file_key : r->path;
         for (size_t i = 0; i < INSTALL_QUEUE_MAX_JOBS; i++) {
             queue_job_t *existing = &jobs[i];
-            if (existing->id && pending(existing->state) && !strcmp(existing->request.owner, r->owner) &&
+            if (existing->id && (pending(existing->state) || (store && existing->state == QUEUE_SUBMITTED)) && !strcmp(existing->request.owner, r->owner) &&
                 !strcmp(existing->request.owner[0] ? existing->request.file_key : existing->request.path, key)) duplicate = 1;
         }
         for (size_t i = 0; i < n; i++)
@@ -156,7 +157,7 @@ int install_queue_add(const install_queue_request_t *requests, size_t count, uin
         queue_job_t *job = NULL;
         for (size_t i = 0; i < INSTALL_QUEUE_MAX_JOBS; i++) {
             queue_job_t *existing = &jobs[i];
-            if (existing->id && pending(existing->state) &&
+            if (existing->id && (pending(existing->state) || (store && existing->state == QUEUE_SUBMITTED)) &&
                 !strcmp(existing->request.owner, requests[n].owner) &&
                 !strcmp(existing->request.owner[0] ? existing->request.file_key : existing->request.path,
                         requests[n].owner[0] ? requests[n].file_key : requests[n].path)) {
@@ -172,6 +173,7 @@ int install_queue_add(const install_queue_request_t *requests, size_t count, uin
             job->run_id = current_run;
             job->order = ++next_order;
             job->seen = time(NULL);
+            job->created = job->seen;
             job->state = QUEUE_QUEUED;
             install_log("[QUEUE] Added job=%llu source=%s package=%.160s", (unsigned long long)job->id,
                         job->request.owner[0] ? "browser" : "file", job->request.owner[0] ? job->request.file_key : job->request.path);
@@ -192,6 +194,17 @@ int install_queue_add(const install_queue_request_t *requests, size_t count, uin
     }
     pthread_mutex_unlock(&mutex);
     return 0;
+}
+
+int install_queue_add(const install_queue_request_t *requests, size_t count, uint64_t *ids) {
+    return add_requests(requests, count, ids, 0);
+}
+
+int install_queue_add_store(const install_queue_request_t *request, uint64_t *id) {
+    return add_requests(request, 1, id, 1);
+}
+int install_queue_add_store_group(const install_queue_request_t *requests, size_t count, uint64_t *ids) {
+    return add_requests(requests, count, ids, 1);
 }
 
 int install_queue_add_paths(const char *base, const char *update) {
@@ -260,6 +273,7 @@ int install_queue_retry(uint64_t id) {
     job->finished = 0;
     job->error[0] = job->live_path[0] = 0;
     job->downloaded = 0;
+    job->native_accepted = job->native_result = 0;
     job->progress = 0;
     job->direct_storage = job->waiting_for_disc = 0;
     job->prompt[0] = 0;
@@ -313,6 +327,19 @@ void install_queue_clear_finished(void) {
         if (job->id && !pending(job->state) && !terminal_job_needed(job)) memset(job, 0, sizeof(*job));
     }
     pthread_mutex_unlock(&mutex);
+}
+
+size_t install_queue_clear_ids(const uint64_t *ids, size_t count) {
+    size_t removed = 0;
+    pthread_mutex_lock(&mutex);
+    for (size_t i = 0; ids && i < count; i++) {
+        queue_job_t *job = find(ids[i]);
+        if (job && !pending(job->state) && job->state != QUEUE_SUBMITTED && !terminal_job_needed(job)) {
+            memset(job, 0, sizeof(*job)); removed++;
+        }
+    }
+    pthread_mutex_unlock(&mutex);
+    return removed;
 }
 
 void install_queue_heartbeat(const char *owner) {
@@ -483,6 +510,11 @@ static void tick(void) {
         pthread_mutex_lock(&mutex);
         active = find(snapshot.id);
         if (active) {
+            if (!strcmp(status.pkg_path, active->request.path) ||
+                (active->live_path[0] && !strcmp(status.pkg_path, active->live_path))) {
+                active->native_accepted = status.native_accepted;
+                active->native_result = status.error_code;
+            }
             active->downloaded = status.downloaded_bytes;
             active->progress = status.progress_percent;
             active->direct_storage = status.is_direct_storage;
@@ -648,12 +680,13 @@ char *install_queue_to_json(void) {
         escape(job->request.title_id, title, sizeof(title));
         escape(job->request.kind, kind, sizeof(kind));
         used += snprintf(json + used, capacity - used,
-            "%s{\"id\":%llu,\"order\":%llu,\"run_id\":%llu,\"state\":\"%s\",\"path\":\"%s\",\"file_key\":\"%s\",\"source_id\":\"%.16s\","
+            "%s{\"id\":%llu,\"order\":%llu,\"run_id\":%llu,\"created_at\":%lld,\"state\":\"%s\",\"path\":\"%s\",\"file_key\":\"%s\",\"source_id\":\"%.16s\","
             "\"title_name\":\"%s\",\"title_id\":\"%s\",\"kind\":\"%s\",\"error\":\"%s\",\"prompt\":\"%s\","
-            "\"total_bytes\":%llu,\"downloaded_bytes\":%llu,\"progress\":%.1f,\"is_direct_storage\":%s,\"waiting_for_disc\":%s}",
-            first ? "" : ",", (unsigned long long)job->id, (unsigned long long)job->order, (unsigned long long)job->run_id, state_name(job->state), path, key, owner,
+            "\"total_bytes\":%llu,\"downloaded_bytes\":%llu,\"progress\":%.1f,\"is_direct_storage\":%s,\"waiting_for_disc\":%s,\"native_accepted\":%s,\"native_result\":%d}",
+            first ? "" : ",", (unsigned long long)job->id, (unsigned long long)job->order, (unsigned long long)job->run_id, (long long)job->created * 1000, state_name(job->state), path, key, owner,
             name, title, kind, error, prompt, (unsigned long long)job->request.total_bytes,
-            (unsigned long long)job->downloaded, job->progress, job->direct_storage ? "true" : "false", job->waiting_for_disc ? "true" : "false");
+            (unsigned long long)job->downloaded, job->progress, job->direct_storage ? "true" : "false", job->waiting_for_disc ? "true" : "false",
+            job->native_accepted ? "true" : "false", job->native_result);
         first = 0;
     }
     snprintf(json + used, capacity - used, "]}");

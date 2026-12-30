@@ -634,21 +634,12 @@ int pkg_cache_save(const char *checksum, pkg_detail_t *detail) {
     return 0;
 }
 
-int pkg_cache_get_icon(const char *pkg_path, uint8_t **out_data, size_t *out_size) {
-    if (!pkg_path || !out_data || !out_size) return -1;
-    *out_data = NULL;
-    *out_size = 0;
-
-    char checksum[64];
-    if (pkg_cache_calc_checksum(pkg_path, checksum, sizeof(checksum)) != 0) {
-        return -1;
-    }
-
+static int read_cached_icon(const char *checksum, uint8_t **out_data, size_t *out_size) {
     char icon_path[1024];
     snprintf(icon_path, sizeof(icon_path), "%s/%s/icon.png", pkg_cache_get_dir(), checksum);
 
     struct stat st;
-    if (stat(icon_path, &st) != 0 || st.st_size <= 0) {
+    if (stat(icon_path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 8 || st.st_size > 10 * 1024 * 1024) {
         return -1;
     }
 
@@ -663,7 +654,7 @@ int pkg_cache_get_icon(const char *pkg_path, uint8_t **out_data, size_t *out_siz
 
     size_t rd = fread(buf, 1, st.st_size, f);
     fclose(f);
-    if (rd != (size_t)st.st_size) {
+    if (rd != (size_t)st.st_size || memcmp(buf, "\x89PNG\r\n\x1a\n", 8)) {
         free(buf);
         return -1;
     }
@@ -671,6 +662,45 @@ int pkg_cache_get_icon(const char *pkg_path, uint8_t **out_data, size_t *out_siz
     *out_data = buf;
     *out_size = rd;
     return 0;
+}
+
+int pkg_cache_get_icon(const char *pkg_path, uint8_t **out_data, size_t *out_size) {
+    if (!pkg_path || !out_data || !out_size) return -1;
+    *out_data = NULL; *out_size = 0;
+    char checksum[64];
+    if (pkg_cache_calc_checksum(pkg_path, checksum, sizeof(checksum))) return -1;
+    return read_cached_icon(checksum, out_data, out_size);
+}
+
+int pkg_cache_get_icon_for_detail(const pkg_detail_t *detail, uint8_t **out_data, size_t *out_size) {
+    if (!out_data || !out_size) return -1;
+    *out_data = NULL; *out_size = 0;
+    if (!detail || !detail->has_icon || !detail->file_size ||
+        !detail->title_id[0] || !detail->content_id[0] || !detail->app_version[0]) return -1;
+    /* Legacy cache names contain mtime, size and a header CRC. The first two
+     * are already in the manifest; opening the old NAS path to recompute the
+     * CRC defeats offline fallback after a move. Verify the saved metadata
+     * before accepting a unique local candidate instead. */
+    char prefix[25], selected[33] = "";
+    snprintf(prefix, sizeof(prefix), "%08x%016llx", (uint32_t)detail->mtime,
+             (unsigned long long)detail->file_size);
+    DIR *dir = opendir(pkg_cache_get_dir());
+    if (!dir) return -1;
+    struct dirent *entry;
+    while ((entry = readdir(dir)) != NULL) {
+        const char *key = entry->d_name;
+        if (strlen(key) != 32 || strspn(key, "0123456789abcdef") != 32 || strncmp(key, prefix, 24)) continue;
+        pkg_detail_t cached;
+        if (pkg_cache_lookup(key, &cached) || cached.file_size != detail->file_size ||
+            cached.mtime != detail->mtime || cached.icon_offset != detail->icon_offset ||
+            cached.icon_size != detail->icon_size || cached.pkg_type != detail->pkg_type ||
+            strcmp(cached.title_id, detail->title_id) || strcmp(cached.content_id, detail->content_id) ||
+            strcmp(cached.app_version, detail->app_version)) continue;
+        if (selected[0]) { closedir(dir); return -1; }
+        memcpy(selected, key, 33);
+    }
+    closedir(dir);
+    return selected[0] ? read_cached_icon(selected, out_data, out_size) : -1;
 }
 
 static void calc_dir_stats(const char *dir_path, uint64_t *out_bytes, uint32_t *out_count) {

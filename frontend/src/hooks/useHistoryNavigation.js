@@ -586,9 +586,11 @@ export function useHistoryNavigation(props) {
   ]);
 
   const handleBackToDrives = useCallback(() => {
-    if (window.history && selectedDriveRef.current) {
-      window.history.back();
-    } else {
+    {
+      setShowSettings(false);
+      setShowSmbPage(false);
+      setShowDirectInstall(false);
+      if (setQueueShown) setQueueShown(false);
       scrollPositionRef.current = 0;
       detailScrollPositionRef.current = 0;
       shouldRestoreDetailScrollRef.current = false;
@@ -606,6 +608,7 @@ export function useHistoryNavigation(props) {
       writeHistory(route, true);
     }
   }, [
+    setShowSettings, setShowSmbPage, setShowDirectInstall, setQueueShown,
     detailScrollPositionRef,
     fetchDrives,
     fetchStorage,

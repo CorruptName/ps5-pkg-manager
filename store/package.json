@@ -1,0 +1,5 @@
+{
+  "name": "pkg-manager-store-integration",
+  "private": true,
+  "scripts": { "test": "node --test tests/*.test.cjs" }
+}

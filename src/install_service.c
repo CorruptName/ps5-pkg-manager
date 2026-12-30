@@ -90,6 +90,7 @@ static int open_service(install_service_t *service, install_service_canceled_fn 
     service->fd = -1;
     if (canceled && canceled()) return INSTALL_SERVICE_CANCELED;
     unlink("/data/pkgmgr/helper-log.txt");
+    unlink("/data/pkgmgr/helper-boot.txt");
 
     int64_t began = install_ipc_now_ms();
     install_log("[HELPER] spawning parent_pid=%d protocol=%u request_bytes=%zu response_bytes=%zu",
@@ -222,7 +223,7 @@ int install_service_status(install_service_t *service,
         service->last_native_error = response.status.error_info.error_code;
         memcpy(service->last_status, response.status.status, sizeof(service->last_status));
         service->last_status_log_ms = now;
-        install_log("[HELPER_STATUS] pid=%d rc=0x%08X native_ms=%u native_errno=%d status=%.16s src=%.8s downloaded=%llu total=%llu initial=%llu remain=%u promote=%u copy=%d copy_only=%d",
+        install_log("[HELPER_STATUS] pid=%d rc=0x%08X native_ms=%u native_errno=%d status=%.16s src=%.8s downloaded=%llu total=%llu initial=%llu remain=%.1f promote=%u copy=%d copy_only=%d",
                     (int)service->pid, (unsigned)ret, response.native_ms, response.native_errno,
                     response.status.status, response.status.src_type,
                     (unsigned long long)response.status.downloaded_size,

@@ -3,6 +3,12 @@
 </p>
 <h1 align="center">PKG Manager</h1>
 
+This branch includes the native PlayStation Store interface, local layout admin
+and grouped installer, tested through revision 33 on firmware 13.60. The console
+owner confirmed the install progress flicker fix works. See the
+[Store integration and build notes](store/README.md) and
+[revision 33 validation record](docs/store-build-r33.json).
+
 <p align="center">A clean and intuitive package manager for PlayStation 5. Browse and install your packages directly from USB drives or over your local network (Samba/SMB), with support for multi-part packages.</p>
 
 | | |

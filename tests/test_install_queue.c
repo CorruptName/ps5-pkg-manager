@@ -33,6 +33,7 @@ int installer_start(const char *path) {
     snprintf(paths[starts++], sizeof(paths[0]), "%s", path);
     status.total_bytes = 100;
     if (offline) {
+        status.native_accepted = 1;
         snprintf(status.status_str, sizeof(status.status_str), "submitted");
         status.is_direct_storage = 1;
         status.progress_percent = -1;
@@ -419,6 +420,26 @@ int main(void) {
     finish(1);
     wait_state(ids[0], "completed");
     wait_state(ids[0], "missing");
+
+    /* Native Store handoff must wait for real acknowledgement, preserve
+     * submitted-job deduplication, and clear only requested terminal rows. */
+    reset();
+    single_job = request("/A/base");
+    assert(install_queue_add_store(&single_job, ids) == 0);
+    wait_state(ids[0], "installing");
+    json = install_queue_to_json(); assert(strstr(json, "\"native_accepted\":false")); free(json);
+    assert(install_queue_clear_ids(ids, 1) == 0);
+    pthread_mutex_lock(&engine_mutex); status.native_accepted = 1; pthread_mutex_unlock(&engine_mutex);
+    usleep(200000);
+    json = install_queue_to_json(); assert(strstr(json, "\"native_accepted\":true")); free(json);
+    finish(1); wait_state(ids[0], "completed");
+    assert(install_queue_clear_ids(ids, 1) == 1);
+    reset(); offline = 1;
+    assert(install_queue_add_store(&single_job, ids) == 0);
+    wait_state(ids[0], "submitted");
+    uint64_t duplicate_id = 0;
+    assert(install_queue_add_store(&single_job, &duplicate_id) == 0 && duplicate_id == ids[0]);
+    assert(install_queue_clear_ids(ids, 1) == 0 && started_count() == 1);
 
     install_queue_shutdown();
     assert(install_queue_init() == 0);

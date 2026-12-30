@@ -52,6 +52,10 @@ int pkg_cache_update_meta(const char *checksum, const pkg_detail_t *detail);
 /* Direct icon retrieval from cache: returns 0 on hit with malloc'd buffer, -1 on miss */
 int pkg_cache_get_icon(const char *pkg_path, uint8_t **out_data, size_t *out_size);
 
+/* Offline artwork lookup using the scanner's saved package identity. Does not
+ * contact the NAS or authorize an install. Rejects ambiguous cache matches. */
+int pkg_cache_get_icon_for_detail(const pkg_detail_t *detail, uint8_t **out_data, size_t *out_size);
+
 /* Get cache statistics JSON */
 char *pkg_cache_get_stats_json(void);
 

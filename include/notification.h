@@ -16,6 +16,7 @@ extern "C" {
  * Sends a PS5 on-screen system notification.
  */
 void ps5_notify(const char *fmt, ...);
+void ps5_notify_debug(const char *fmt, ...);
 
 #ifdef __cplusplus
 }

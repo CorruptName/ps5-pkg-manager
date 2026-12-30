@@ -6,6 +6,7 @@
  */
 
 #include "pkg_scanner.h"
+#include "scan_path.h"
 #include "pkg_cache.h"
 #include "icon_blurhash.h"
 #include "multipart.h"
@@ -28,6 +29,10 @@ static void evaluate_install_eligibility(const pkg_detail_t *pkg, int is_install
     out->can_install = 1;
     out->disabled_reason = "";
     out->is_installed = is_installed;
+    out->package_installed = pkg->pkg_type == PKG_TYPE_DLC ? dlc_installed :
+        pkg->pkg_type == PKG_TYPE_UPDATE ? is_installed && installed_version[0] &&
+            pkg->app_version[0] && app_info_compare_versions(installed_version, pkg->app_version) >= 0 :
+        is_installed;
     snprintf(out->installed_version, sizeof(out->installed_version), "%s", installed_version);
 
     if (pkg->is_multipart && strncmp(pkg->path, "smb://", 6) == 0) {
@@ -157,7 +162,7 @@ static size_t g_scanned_file_count = 0;
 static size_t g_scanned_file_capacity = 0;
 
 static int add_scanned_file_locked(const char *path, uint64_t file_size, uint64_t mtime) {
-    if (!path || path[0] == '\0') return -1;
+    if (!path || path[0] == '\0' || scan_path_hidden(path)) return -1;
     for (size_t i = 0; i < g_scanned_file_count; i++) {
         if (strcmp(g_scanned_files[i].path, path) == 0) {
             g_scanned_files[i].file_size = file_size;
@@ -577,6 +582,7 @@ static int load_manifest_locked(void) {
                             extract_json_field(item, "mtime", val, sizeof(val));
                             if (val[0]) pkg->mtime = (uint64_t)strtoull(val, NULL, 10);
 
+                            if (scan_path_hidden(pkg->path)) g_package_count--;
                             free(item);
                         }
                         p = obj_end + 1;
@@ -775,6 +781,7 @@ static int is_drive_mounted(const char *path) {
 
 static size_t count_pkg_files(const char *dir_path, int recursive, int depth) {
     if (depth > 5) return 0;
+    if (scan_path_hidden(dir_path)) return 0;
     DIR *d = opendir(dir_path);
     if (!d) return 0;
 
@@ -979,6 +986,7 @@ static void smb_pkg_scan_cb(const char *smb_url, const char *filename,
 
 /* Scans root directory of a drive (depth 0, non-recursive) */
 static size_t scan_dir_root(const char *dir_path, const char *drive_label) {
+    if (scan_path_hidden(dir_path)) return 0;
     DIR *d = opendir(dir_path);
     if (!d) return 0;
 
@@ -1007,6 +1015,7 @@ static size_t scan_dir_root(const char *dir_path, const char *drive_label) {
 
 static void scan_dir_recursive(const char *dir_path, int depth, const char *drive_label) {
     if (depth > 5) return;
+    if (scan_path_hidden(dir_path)) return;
     DIR *d = opendir(dir_path);
     if (!d) return;
 
@@ -1304,6 +1313,7 @@ int pkg_scanner_start_scan(void) {
 
 static void collect_local_files_quick(const char *dir_path, int recursive, int depth, quick_file_list_t *list) {
     if (depth > 5) return;
+    if (scan_path_hidden(dir_path)) return;
     DIR *d = opendir(dir_path);
     if (!d) return;
 
@@ -1856,6 +1866,7 @@ static int scan_find_part_recursive(const char *dir_path, int depth,
                                     uint32_t part_index, char *out_path, size_t out_max,
                                     uint32_t *out_detected_part) {
     if (depth > 5) return -1;
+    if (scan_path_hidden(dir_path)) return -1;
     DIR *d = opendir(dir_path);
     if (!d) return -1;
 
@@ -1894,6 +1905,7 @@ static int scan_find_part_in_location(const char *base_dir,
                                       const uint8_t *package_uuid, const char *pkg_filename,
                                       uint32_t part_index, char *out_path, size_t out_max,
                                       uint32_t *out_detected_part) {
+    if (scan_path_hidden(base_dir)) return -1;
     DIR *d = opendir(base_dir);
     if (!d) return -1;
 

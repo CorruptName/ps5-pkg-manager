@@ -42,6 +42,11 @@ typedef struct {
     char category[16];       /* e.g. "gd", "gp", "ac", etc. */
     uint64_t mtime;          /* File modification timestamp */
     char blurhash[64];       /* BlurHash placeholder for icon0.png ("" if none) */
+    /* Transient picture locations from the existing table walk. Older
+     * manifests leave these zeroed; Original fills its own cache lazily. */
+    uint64_t picture_offset[2];
+    uint32_t picture_size[2];
+    int pictures_checked;
 } pkg_detail_t;
 
 /* Reader returns 0 only when the complete requested range was read. */
@@ -93,6 +98,10 @@ void pkg_parser_parse_param_sfo(const uint8_t *sfo, size_t sfo_len, char *out_ti
  * Returns 0 on success, negative value on error.
  */
 int pkg_parser_parse(const char *file_path, pkg_detail_t *out);
+
+/* Accept the same package-relative artwork names as the desktop server. */
+void pkg_record_background(pkg_detail_t *out, const char *name, uint64_t container,
+                           uint32_t offset, uint32_t size);
 
 /**
  * Parses PKG metadata from an in-memory prefix (live RAM session): same

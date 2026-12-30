@@ -31,3 +31,15 @@ void ps5_notify(const char *fmt, ...) {
     printf("[PS5 Notification] %s\n", req.message);
 #endif
 }
+
+void ps5_notify_debug(const char *fmt, ...) {
+#if defined(PKGMGR_STORE_UI)
+    FILE *file = fopen("/data/pkgmgr/store/debug-mode", "rb");
+    int enabled = file && fgetc(file) == '1';
+    if (file) fclose(file);
+    if (!enabled) return;
+#endif
+    char message[3075]; va_list args;
+    va_start(args, fmt); vsnprintf(message, sizeof(message), fmt, args); va_end(args);
+    ps5_notify("%s", message);
+}

@@ -1,0 +1,962 @@
+{
+  "repository": "https://github.com/CorruptName/ps5-native-kfc-store",
+  "baseline_commit": "241e7133c9bf5de33cb574e9c7ca3b50e4f833ab",
+  "note": "Hashes at import; local-transfer-controls came from the development working tree, not PR6. Historical nested manifests are not current build manifests.",
+  "files": [
+    {
+      "path": "backend/admin-app/index.html",
+      "source": "pr6",
+      "sha256": "8d10f5f754437a687fb7246919af19ff12a86ad5fc0c344acfcb6c0dc4140efc"
+    },
+    {
+      "path": "backend/admin-app/package-lock.json",
+      "source": "pr6",
+      "sha256": "9e6c9cf6388f17d88a6819e4f706b56211ffd6318a6d5151aa0674ba2b0c3149"
+    },
+    {
+      "path": "backend/admin-app/package.json",
+      "source": "pr6",
+      "sha256": "3fcaf51a90411eda339fdf849e5a23b6e5c7a46263a6904b20bc363024a768d6"
+    },
+    {
+      "path": "backend/admin-app/src/api.ts",
+      "source": "local-transfer-controls",
+      "sha256": "4c259f1ac37f6a992ffd96ece5c48e81fc3335c0b834e504c288ef26cdfe74bb"
+    },
+    {
+      "path": "backend/admin-app/src/App.tsx",
+      "source": "local-transfer-controls",
+      "sha256": "175be37f57af089ff0ca32bc3120ac0a328fefda9b928eca311e56227791ba70"
+    },
+    {
+      "path": "backend/admin-app/src/main.tsx",
+      "source": "pr6",
+      "sha256": "07a6ae2d1cb6b254f102512566aa75a7817aa9bedef0b5076afc6196fbec376b"
+    },
+    {
+      "path": "backend/admin-app/src/native-editor.css",
+      "source": "pr6",
+      "sha256": "311fde80c6f655530bcb3bba5fb171fcb154f89b35eb6da11f54e16273159e24"
+    },
+    {
+      "path": "backend/admin-app/src/NativeStoreEditor.tsx",
+      "source": "pr6",
+      "sha256": "06887568f3479336869041ff6fecc619446d922b5aa97243662c39ea41d241ee"
+    },
+    {
+      "path": "backend/admin-app/src/NativeStoreV2DraftEditor.tsx",
+      "source": "pr6",
+      "sha256": "11cc928e6dffeb146dc53e5d385f0e8b18b54d7aaada2788cbfdc8ddd34f0e43"
+    },
+    {
+      "path": "backend/admin-app/src/NativeStoreV2LayoutMap.tsx",
+      "source": "pr6",
+      "sha256": "7ce52ef4cf2e1347eaf0c45804537d60faa0a9b0c7a9fe597031ae50390e860f"
+    },
+    {
+      "path": "backend/admin-app/src/styles.css",
+      "source": "pr6",
+      "sha256": "d80fecc4e33bcb4abc0257b5828894d790c9ab595eec19594ee2632ba1b93cb8"
+    },
+    {
+      "path": "backend/admin-app/src/Transfers.tsx",
+      "source": "local-transfer-controls",
+      "sha256": "cd3e4efab99ea2e00a4371b3f5bb3b0b63d7efb31d4256a2155558f85351f477"
+    },
+    {
+      "path": "backend/admin-app/tsconfig.json",
+      "source": "pr6",
+      "sha256": "e45e6fb433318256734657fc4cef6815f9ae691210578d65cb2e5c7b5a848396"
+    },
+    {
+      "path": "backend/admin-app/vite.config.ts",
+      "source": "pr6",
+      "sha256": "639033be73a78bf6fd93815f426f5722ef15e266c27e12e56ca57d5a3ace3ed7"
+    },
+    {
+      "path": "backend/LICENSE",
+      "source": "pr6",
+      "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809"
+    },
+    {
+      "path": "backend/NOTICE.md",
+      "source": "pr6",
+      "sha256": "d35ef97c00a9d7261e171c54cdf51c04a9a15ac75371f9f1a1e002ff0146243a"
+    },
+    {
+      "path": "backend/src/native-store-layout-v2.js",
+      "source": "pr6",
+      "sha256": "17b55cbd4c886749e3a0f380c9ea256c7ec8c34b46643408629ee86ea1b574e4"
+    },
+    {
+      "path": "backend/src/native-store-layout.js",
+      "source": "pr6",
+      "sha256": "400f2243e2ccdfc3f73f42e41c640e045da3944c9485a17da87c9eaf2b256be2"
+    },
+    {
+      "path": "backend/src/native-store-overlay-planner.js",
+      "source": "pr6",
+      "sha256": "77028cb1f78b4ca892d682217055aba13fd646354774c7ce130bf605e67e3ef3"
+    },
+    {
+      "path": "backend/src/native-store-preview.js",
+      "source": "pr6",
+      "sha256": "0fe594676bde742ecf86e4344881f3b98921d58adfec6bb88f33c8c7b3d5522c"
+    },
+    {
+      "path": "backend/src/native-store-stock-shape.json",
+      "source": "pr6",
+      "sha256": "e59fc75eb89d75574415e1e714f8d4b1d3ae7264bfb4c24ebc70894ab7edcfdf"
+    },
+    {
+      "path": "backend/src/store-ems-projection.js",
+      "source": "pr6",
+      "sha256": "b5b3be9a61054948322062218c7e2ec6ca465f11c1e430753d6c28c128da7ba4"
+    },
+    {
+      "path": "backend/src/store-placeholder.js",
+      "source": "pr6",
+      "sha256": "57bc403ea888a763999889c04d972db11ade26d11c97d57a4698501098207a0d"
+    },
+    {
+      "path": "backend/src/store-projection.js",
+      "source": "pr6",
+      "sha256": "28ef63924c88c97b9679d35c53281764c938045acba980e9ead7d5e2495c2158"
+    },
+    {
+      "path": "client/.gitignore",
+      "source": "pr6",
+      "sha256": "61b7bf6eda294c705a9a1cdb12db4097179124f01e7200779311ebfb2370f071"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/http-installer-helper/cancel_policy.c",
+      "source": "pr6",
+      "sha256": "82f8a84092dbbd51aea3f8e47b91ec467fdd090b99ad967812e4f3a396be79d5"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/http-installer-helper/cancel_policy.h",
+      "source": "pr6",
+      "sha256": "a1897952c58e93bba71a14833102c7a50a72aa0f9775af4276d228cdd5bef61d"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/http-installer-helper/completion_policy.c",
+      "source": "pr6",
+      "sha256": "b6c4ac43ea0517b0209220aac6926db108a01d60a5137181d0de5f2f11593912"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/http-installer-helper/completion_policy.h",
+      "source": "pr6",
+      "sha256": "66b844344599d238c0ed9b53825153733aa421df216fa6bec1b2f0041317e129"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/http-installer-helper/install_lifecycle.c",
+      "source": "pr6",
+      "sha256": "e025c60d449a4bbc37e15672a0448e29410970d1fce6f5088ee57218b30c9ed5"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/http-installer-helper/install_lifecycle.h",
+      "source": "pr6",
+      "sha256": "9c908cef309299c8f8eda3e7d5a43f9e8d353e88c40f354b946522a5126709a4"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/http-installer-helper/main.c",
+      "source": "pr6",
+      "sha256": "51b9c2b3662ea599ea7cfd7482c26a5f188913b68e907ea801da508c9732704d"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/http-installer-helper/title_probe.c",
+      "source": "pr6",
+      "sha256": "94a0d44f54ce1f43f8258ba193333634932596c6dd34e0ad18f779c82151fca6"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/http-installer-helper/title_probe.h",
+      "source": "pr6",
+      "sha256": "9b1ef434d966d4b39f244382eb87fcf5cac2b1942939c1e015a4360e74040aea"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/http-installer-helper/url_policy.c",
+      "source": "pr6",
+      "sha256": "77531929e75b7366cc5b58d4e7e5e76993d2cb81ca8220bcb2946f14e3e1fde0"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/http-installer-helper/url_policy.h",
+      "source": "pr6",
+      "sha256": "7c4878473f08297764dea9bd5c9adf9119d9d418f1adcf449308333e4c6ca80c"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/self-updater/self_update_sha256.c",
+      "source": "pr6",
+      "sha256": "b2de6512ae23d44518b1330315472078832519181c2fa780cc90b3f08812a870"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/self-updater/self_update_sha256.h",
+      "source": "pr6",
+      "sha256": "c86b5fdf45bd6281e5eefebae7b9b183b3daca03e7fe5972ca758ec8db1b1cc3"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/src/server_origin.hpp",
+      "source": "pr6",
+      "sha256": "0cdeaa57ab37502965a31626d70067b00dfd2d70cd5097b5e8fcc5051e552f5f"
+    },
+    {
+      "path": "client/apps/kfc-shop/native/tooling/prospero-clang18",
+      "source": "pr6",
+      "sha256": "c90881bd828048981da08644ae1e1730a0ef10692b6322cbd6a294de8c5c5346"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/include/broker.hpp",
+      "source": "pr6",
+      "sha256": "2496e55093833f4b0931ffb035c1b213444cfc98c98bcbd5eae95bc16e9e1582"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/include/native_store_layout_v2.hpp",
+      "source": "pr6",
+      "sha256": "3663b3ebf82f9ef7da06f899f45e05d934995dbf52c54514ee9ef47123472845"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/include/ps5_transport.hpp",
+      "source": "pr6",
+      "sha256": "4c132062b5fdfe65fbf249491ee07295cce30993b404fe6f030f5fbdb7bcf84a"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/include/session_handoff_protocol.h",
+      "source": "pr6",
+      "sha256": "bbd1c437366aff8876b8a22e383d8809300928d2887c74187e9a343cae3c3982"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/include/transport.hpp",
+      "source": "pr6",
+      "sha256": "b01a3e414c92056691f4dc42c0ecb4aa7d37df8d9b4e654a4082454a534d711e"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/device_install_enable_gate.hpp",
+      "source": "pr6",
+      "sha256": "0729a6520aa543bfc0d4376ade483838b09c4321ffcc726834a1d8d43d8baa9a"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/install_action_gate.hpp",
+      "source": "pr6",
+      "sha256": "ba9b4e21c07115a306eceb4065b9f8162b2595fc911916dc461936d3bbf97f54"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/main.cpp",
+      "source": "pr6",
+      "sha256": "3baed322be1936c460895f301e18e7544eb69e7445accb04a5b64c2c061f5901"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/resident_lifecycle.hpp",
+      "source": "pr6",
+      "sha256": "4250313acdc86a5f1abfcd86435556c08d6110479fa8afb5421351ef50168478"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/store_account_reply_policy.hpp",
+      "source": "pr6",
+      "sha256": "d47b6de927382ccf7d21f398d37bf9d8bb56df7023d7fdfc7d87e71a786a5953"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/store_auth_policy.hpp",
+      "source": "pr6",
+      "sha256": "e364f63260add98cffe78db05410e5c6b9ed8a37e0c12ed7a763f974e29e25db"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/store_authenticated_projection.hpp",
+      "source": "pr6",
+      "sha256": "9a4d9f6e6527b07edae429476c6890ee468db724268193fef558e51a8dfbca61"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/store_guest_preview.cpp",
+      "source": "pr6",
+      "sha256": "b0ed0644cfc25c4b7e3b5b4161ec4938f66a33c7d99d5272d55f3c7e134b8efb"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/store_guest_preview.hpp",
+      "source": "pr6",
+      "sha256": "f9e1d23242cc9045ad950e1dbd2f31b8abf5e102dd53fde04fce33dbfb5cc922"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/store_queue_snapshot.cpp",
+      "source": "pr6",
+      "sha256": "572437ea32fb29df700723ac52b080cdce57af869764a04747620df8fae628da"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/store_queue_snapshot.hpp",
+      "source": "pr6",
+      "sha256": "69a81660451c62585416a70cc9ad24c4e0147d7fb358e56aedfeb36346b4c13f"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/store_saved_snapshot.cpp",
+      "source": "pr6",
+      "sha256": "384b7699687db2d921bd4356f95edf9f9875cc86224871b279244cbbee8b0636"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/store_saved_snapshot.hpp",
+      "source": "pr6",
+      "sha256": "5409d3f909dfa11e75a076a21291737816d802ee13d8c3c5c9cfb7263b3240fd"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/resident-helper/verify-elf.py",
+      "source": "pr6",
+      "sha256": "1b7122a9fede4664ac31b8981ad0ad6d3c6bd7bf62997624b21ba13550590a3b"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/src/broker.cpp",
+      "source": "pr6",
+      "sha256": "9c7aaca202f70aa1ac37298952a974f3ae535f5175459170422f137721b73332"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/src/ps5_backend.cpp",
+      "source": "pr6",
+      "sha256": "21d24e0974afc8c3a203329373333a80d8c6da9453b7638c9039cc153f1f1be0"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/src/ps5_helper.cpp",
+      "source": "pr6",
+      "sha256": "2448d1303fa8721340c0d04e12205bc6a3acdd6141754d8f220f99ffa6170257"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/src/ps5_session_files.cpp",
+      "source": "pr6",
+      "sha256": "c6ccfeab5d060554e9c38f7a9a084021c1a50a33674b293f56b998547e378a1c"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/src/secret.hpp",
+      "source": "pr6",
+      "sha256": "eb626bfbde34199aa5514b588ff23f2ebbea2d9d3a30096244d06ca28b8936a5"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/src/session_handoff_protocol.c",
+      "source": "pr6",
+      "sha256": "af4e4b1679c8e49676c18259f1c6ab59286ec60c18d70401bf9d0dbd1a6f2233"
+    },
+    {
+      "path": "client/apps/kfc-store-broker/src/transport.cpp",
+      "source": "pr6",
+      "sha256": "2ddac65955314bf60aa3b0f95f450b5d7efd432eebfe1ff4eeda2eb9238568fe"
+    },
+    {
+      "path": "client/apps/kfc-store-ems/build-runtime.js",
+      "source": "pr6",
+      "sha256": "76f0e7d6a382345a330b2298fb8021b47e50ab74cd469f867dea2a1cdb6de461"
+    },
+    {
+      "path": "client/apps/kfc-store-ems/full-overlay.js",
+      "source": "pr6",
+      "sha256": "5c146acf3b8168b0b2228ae1163b4f95a862b494203e8c326b7b9f83aeb16ade"
+    },
+    {
+      "path": "client/apps/kfc-store-ems/package-lock.json",
+      "source": "pr6",
+      "sha256": "a7a50debf6f80a97632f015f718c2c4f4813ee00aaa34935a81994db91d1e150"
+    },
+    {
+      "path": "client/apps/kfc-store-ems/package.json",
+      "source": "pr6",
+      "sha256": "d17f9856852b7134bf4c36e81237930199567d3f2c50e511976a6384a08de319"
+    },
+    {
+      "path": "client/apps/native-store-client/cmake/EmbedShell.cmake",
+      "source": "pr6",
+      "sha256": "6ac836adfdc4ae0f9a62fccdd41bedf5c1f6e1d572f12fe477d0a620906ab1fe"
+    },
+    {
+      "path": "client/apps/native-store-client/cmake/EmbedStoreScript.cmake",
+      "source": "pr6",
+      "sha256": "02d9ca48aa2195ec77624e62c34be89a6f9ee124ef6b8d74c64d010f02c0da3a"
+    },
+    {
+      "path": "client/apps/native-store-client/CMakeLists.txt",
+      "source": "pr6",
+      "sha256": "228c6c2eb8e8e945e1a0bd15123b57bfc5d25cf7a91ae3a4176d3e741c8ba99e"
+    },
+    {
+      "path": "client/apps/native-store-client/source/launcher/injection_trace.c",
+      "source": "pr6",
+      "sha256": "11e3ffc2aaacadbef05bfb2c512b9589cb65745e2e9a893643d2b0b5e67fe170"
+    },
+    {
+      "path": "client/apps/native-store-client/source/launcher/main.cpp",
+      "source": "pr6",
+      "sha256": "95587b6642f5efe6b9a78c28b5a040bef691882f59c73536642fb5b0dabfbc87"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/CMakeLists.txt",
+      "source": "pr6",
+      "sha256": "06948bb4b78036050a0be172fb70f06367368def0dddffe7497e8e42ea35dd10"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/executor_name_probe.hpp",
+      "source": "pr6",
+      "sha256": "48d22f1647eed575c23f4dc902faf45abde4f573b2db005d698d02e68ae32bba"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/main.cpp",
+      "source": "pr6",
+      "sha256": "ce0fbc3e8f275743b02826135bbe71bdbeb39008d2d1171511702786baf6f88d"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/mono_pinned_object_set.hpp",
+      "source": "pr6",
+      "sha256": "e4c8c9b80d813e57ac6d9849ab4c8ebcdc37764ce39c280cd7ba3b1e3969ad42"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/shape_probe.hpp",
+      "source": "pr6",
+      "sha256": "20ec0ce86ca79340b4d7e80f285731be554b5c4ee911afa7e5bb806a9818453d"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_bgs_observer.js",
+      "source": "pr6",
+      "sha256": "fa889768cacec6df9e5cdde76d4b1e20d235a581a4590db6849b98b0305e618d"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_delayed_readiness.hpp",
+      "source": "pr6",
+      "sha256": "073829ffc7a8a7bd457cbcd4f9ca8a20a5646a08e863ec157d124aff7d208a1c"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_device_install_enable.cpp",
+      "source": "pr6",
+      "sha256": "2564c49e503f074f06a585e6210042cc6f8b4a25670f3ecfe88d53beae104550"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_device_install_enable.hpp",
+      "source": "pr6",
+      "sha256": "c71ffbfe8216bd6c5da3179fc1eed9d4d58c478e91b5cac460544e29804f420f"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_diagnostic_log.hpp",
+      "source": "pr6",
+      "sha256": "4d14f276c6b5c8dd419d6b6a91550f7252d7513f793cb6c84df8ee9fd2ce7952"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_executor_name.hpp",
+      "source": "pr6",
+      "sha256": "dc672be2a9414bd4c8242aabffe5dcfa99e21f45c0b4de975631dd2f29140229"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_executor_prelude_gate.hpp",
+      "source": "pr6",
+      "sha256": "3ad4adc387a148aa01ac3e77e6ea4761972792c7a3c3ae68e31d85a507f071fb"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_hbc_identity.hpp",
+      "source": "pr6",
+      "sha256": "b82007082f128c80c52a4699530ccf4b5a6c60f78d16c098d1bc2f51617d0515"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_activation.cpp",
+      "source": "pr6",
+      "sha256": "a2795c04685c882c17c74cb19d0bd4880abb72bbfe89317981023c9307425f07"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_activation.hpp",
+      "source": "pr6",
+      "sha256": "a8c89cd1a95fb9b3a798a4561915d7d128c5f7ef4701b73cd8c583c15c1dc37e"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_bridge.cpp",
+      "source": "pr6",
+      "sha256": "01497906eff1d05072b5c7ecefeb89f2cf6505a9878ec0cd447ea556368b6f35"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_bridge.hpp",
+      "source": "pr6",
+      "sha256": "2f9e068faa2d021794e25472d5ff417addd5ffeba844fcb6a1727131cb13d820"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_client.cpp",
+      "source": "pr6",
+      "sha256": "a6af0fbf250a808efc1782ff3d326ca0198cb3cc3ad12ac0a3947b12748b74c9"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_client.hpp",
+      "source": "pr6",
+      "sha256": "2eeeb1f767a0d15c8159c813e232e246c3b3e245558b9f7cd7aa3fa8f2d30e81"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_dispatch_loop.cpp",
+      "source": "pr6",
+      "sha256": "de9e4b9bed97643333fe3bbcf01e750b44ad397cd383450d93d1aa64961866e3"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_dispatch_loop.hpp",
+      "source": "pr6",
+      "sha256": "6000d0ebe1c246fa2705b91b172cf03148da9a4740fe99f815ef3340190be468"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_observer_arm.cpp",
+      "source": "pr6",
+      "sha256": "1c811d8fb5faf465b2bcd87d7571b632eb460ffca5d8f498d715fef4377bb550"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_observer_arm.hpp",
+      "source": "pr6",
+      "sha256": "7cd3d4d9dffb6a96266afdb94018114c13ff4c3f5ff4de9e00fadb9359541fac"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_phase_journal.hpp",
+      "source": "pr6",
+      "sha256": "938fd1ec2c4114499a4f3c84d1052a589873329a7ec82168887fb11e237fa018"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_runtime_coordinator.cpp",
+      "source": "pr6",
+      "sha256": "6dd89349500b2bfac27101d031b6ab763c98bdbe2dd53b8448a015fca0eaeb68"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_runtime_coordinator.hpp",
+      "source": "pr6",
+      "sha256": "fc275b5ec60b8914ec2f230dd220f823f01ca47a45138010606d52f5f9dced30"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_scene_foreground.hpp",
+      "source": "pr6",
+      "sha256": "13bb2e1138c52ce0e05638c093fee58afc44ec875096e9626acf3f1dfdfec8d5"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_status_model.cpp",
+      "source": "pr6",
+      "sha256": "0dd9b9a832a867fb85ec01508ad05e33b65603f91e59503e944c46bd79f4698f"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_install_status_model.hpp",
+      "source": "pr6",
+      "sha256": "79157a871628c3e49dffd3411fa896083fcdece1ff58fe2c7e8acff50cf38ed2"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_live_visual_loopback.cpp",
+      "source": "pr6",
+      "sha256": "4b521d2156ca194d7db210f73e73745e0748c4a4c4c6efd641412992653822e3"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_live_visual_loopback.hpp",
+      "source": "pr6",
+      "sha256": "5dae6b4a3df4651815702a3e17ab9f5d401d34d8d715163703c4c2590cbaf286"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_live_visual.hpp",
+      "source": "pr6",
+      "sha256": "d89c3d4b1df725ec74216f60063776f253fdfdebc9e5589959905db8443be0cb"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_install_confirmation.cpp",
+      "source": "pr6",
+      "sha256": "c56a2aecdcb809c70b59806c71068d527720706e35c7c9baea8424a095b88a4f"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_install_confirmation.hpp",
+      "source": "pr6",
+      "sha256": "d858784124376533a2cdbf19f9ab79050fda16647e97ca83bf4343f42ed1575b"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_login_adapters.cpp",
+      "source": "pr6",
+      "sha256": "522c25898707a26e3d93f1e05d6ef12ef686d5207865add29d3b5d70be249689"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_login_adapters.hpp",
+      "source": "pr6",
+      "sha256": "6545c32337806e85f6d6bdd8dc3706145350738e8537fd500d2fe35b8678f496"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_login_helper_ps5.cpp",
+      "source": "pr6",
+      "sha256": "848ac38f111026c03b7d3bb5f14177d9b186dae43e87b0dd5c834b3f20c8586b"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_login_helper.cpp",
+      "source": "pr6",
+      "sha256": "3531b34c2a1eb00b48a1a212c4f1212b2067c0e2b00857f1d514f08d0ccea725"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_login_helper.hpp",
+      "source": "pr6",
+      "sha256": "84772e530feda45ae7b86616ea8b591c169d5b46c195d1c07e2fb1177cd8c46d"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_login_ime_ps5.cpp",
+      "source": "pr6",
+      "sha256": "450ffa986d92eeddab0db0b9660cd9bb7938a7825ffb8c6d6ac1443074d5fe25"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_login_ime_ps5.hpp",
+      "source": "pr6",
+      "sha256": "3dcc5ce4c7e2606aca1ec6dcf06be1e1cac5dbb5cc4ff10b8c37140b288608f5"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_login_policy.hpp",
+      "source": "pr6",
+      "sha256": "be03886dbf78161395f422787a500ef977632d3fe540837487a28fc78541adce"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_login_press.cpp",
+      "source": "pr6",
+      "sha256": "f55fb54bede294f627e72c0741e07f5af491ef6bdd3f791dba4fdae6e7dddf39"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_login_press.hpp",
+      "source": "pr6",
+      "sha256": "fe22f6b56ba06d2adbb1cccb4c25b769c4109527839e931e173da402bab5b0b8"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_login.cpp",
+      "source": "pr6",
+      "sha256": "7ba4789f2d8ce252902385c5efcb120f0059059dec606c28e739dbccb6b860d1"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_login.hpp",
+      "source": "pr6",
+      "sha256": "58041b1348b1ba222a7d5d7abb24ad423538bdb093a921728ec719ed9ab55ff3"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_scene_probe.cpp",
+      "source": "pr6",
+      "sha256": "21f728678b742d4fb3ba66b841c0772bc5273ccc20fc9a95db399e358b9c6d6e"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_scene_probe.hpp",
+      "source": "pr6",
+      "sha256": "94cc0def149a8fb20641c1e827c625eaa284f0c80ca113fb4dfa14584ad7d9bd"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_search_press.cpp",
+      "source": "pr6",
+      "sha256": "5ac80b3979ca5ad8b419a0d8b21583232b4e5650dd910d1b902aaaae0f39b686"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_search_press.hpp",
+      "source": "pr6",
+      "sha256": "70b1d86218895826f62ca5b4838b58d579b4c8dde1c90eaf1f4b3a3d0e216918"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_search.cpp",
+      "source": "pr6",
+      "sha256": "eb939698b1501af89b53c8df374223981c0c82c2659b5a73ebd7c992e50de878"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_native_search.hpp",
+      "source": "pr6",
+      "sha256": "6a2dd5ed8daa5c294d360d71fc79d8f5b52179a9a4d708678914c2f8491ead3a"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_pending_helper_launch.hpp",
+      "source": "pr6",
+      "sha256": "07f691ffb889e1464fa943a1ec3097e17799a40260d3e54e6b1cd7d7d6532478"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_periodic_refresh_due.hpp",
+      "source": "pr6",
+      "sha256": "08b6cc7520828149aef4b3b84fc94f38eae15222e8d7f44b18f7804d8df874db"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_periodic_resident_reader.cpp",
+      "source": "pr6",
+      "sha256": "e9673a1bf12fbe1559bc0656e587aad153901366013a85857470c54f9a7df477"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_periodic_resident_reader.hpp",
+      "source": "pr6",
+      "sha256": "49093c0af6d34d91194838f6ed9563566de9370cbba5390ce3431de561c1358d"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_press_message_channel.cpp",
+      "source": "pr6",
+      "sha256": "1f94ab0c3aebbdce4504e853cab4fe52981ddb47024cfc745f05cd85983f9ad4"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_press_message_channel.hpp",
+      "source": "pr6",
+      "sha256": "fe0a6de863c985b6f8c6c9a570dc56186e68b7618effc7e2d8371af5cb91ce81"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_public_origin.hpp",
+      "source": "pr6",
+      "sha256": "34a63eb08a4af79968af613a78769d08fb5ada853f604720b269f7c2334f0b25"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_resident_client_ps5.cpp",
+      "source": "pr6",
+      "sha256": "3b5a04e34ce4e380e84fb34e8ecab71c5b9883dce5c7a9b1c3389b720b802226"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_resident_client.cpp",
+      "source": "pr6",
+      "sha256": "ae3be335825a3f0d40fa8ebb35ffa36773382ca5e614462628b46810b0e76df0"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_resident_client.hpp",
+      "source": "pr6",
+      "sha256": "25cfcc75013bec581285adc13c59e2128f7024cb7dceb72df42d125d564f11ce"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_resident_helper_liveness.hpp",
+      "source": "pr6",
+      "sha256": "c5886d97204c64a41193f926f817e6469d283776cb4c3385ad85234f01d3ed85"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_resident_launcher.cpp",
+      "source": "pr6",
+      "sha256": "d4f72a529784a9bfe4f59518b476ee879a0aba85af85d47623017d217754a830"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_resident_launcher.hpp",
+      "source": "pr6",
+      "sha256": "5ab9c0fc638c23a7919bf83b8ff757426e4d2174192f4f932754b785535fad23"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_resident_private_key.hpp",
+      "source": "pr6",
+      "sha256": "a66dade6484aa0e0a6f58fd1acf0b35aab19e58c4a4a1c8fec095db119645008"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_run_arg.hpp",
+      "source": "pr6",
+      "sha256": "9b1c8a2bcad8d7bdf96c01c2ec54e7bd685a365b9967ed4f8d20fe62ec455d98"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_scene_retry.hpp",
+      "source": "pr6",
+      "sha256": "1953fdfc54831269c63259b687dd29d4da383415cc20fd36297e47e05011f998"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_search_back_telemetry.hpp",
+      "source": "pr6",
+      "sha256": "45a184b47b8372753c365189cf35ad2210d6a4d5276441ea3ea2b20c058f6a9c"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_search_diagnostic.cpp",
+      "source": "pr6",
+      "sha256": "5efc802551e1c0ae12dd30af6963129e871d626f80d8f34bb1782cd15cd4a4b5"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_search_diagnostic.hpp",
+      "source": "pr6",
+      "sha256": "8a50f1688e215476d2776ad48a90618dfd9d8ec82373927c5239c9c212f484ab"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_search_loopback.cpp",
+      "source": "pr6",
+      "sha256": "395fce5d26fcfff6e3fd2cb3c2923d2e66ee8685327b653bf642b3b4862607a1"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_search_loopback.hpp",
+      "source": "pr6",
+      "sha256": "1cec4e9b9da28854d3408fe7f97b84fe0ab39225c016618db9f440169b82b461"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_search_mailbox_status.cpp",
+      "source": "pr6",
+      "sha256": "90db998aca8e9897d96daa00f6501529bd26e6cda374df1da3836c38dac57645"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_search_mailbox_status.hpp",
+      "source": "pr6",
+      "sha256": "2916816ce17e4f70c0d3adac3a9e7530a2d1546e27d0a20001e87a8356b03438"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_search_mailbox.cpp",
+      "source": "pr6",
+      "sha256": "4f78c3f9e1b39a580f93d930af7b67df91be8604fbd9103c28b3fb35e7add9d4"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_search_mailbox.hpp",
+      "source": "pr6",
+      "sha256": "9a706b2d4ad939f50a7aa22b72b60e9759991ca22be2c8a07cdbcd5a6e6cf10d"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_session_probe.cpp",
+      "source": "pr6",
+      "sha256": "699f8e1480fd840781519c0c6b6ebe583a4352cbd715978bc260329d7a9fc746"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_session_probe.hpp",
+      "source": "pr6",
+      "sha256": "5dcd20dcfd09c21f3feb7fe208a90e830488a7bfb925e28fe3a306048a3b2ab5"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_target_retry.hpp",
+      "source": "pr6",
+      "sha256": "77dc1710681e651a1f675da2289ffa3e36f0a1e9ec24cae439d537e0e8d5207a"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_visual_canary_js.inc",
+      "source": "pr6",
+      "sha256": "9c34293d82a393c52779cb4f0b8a531e29232270232252dd217a544f1686c2f6"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_visual_hash.hpp.in",
+      "source": "pr6",
+      "sha256": "6b47da01ab109ddb6b6fa03f19f48ba5bdb80af6a0cc7624072d0efda97947cf"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_visual_probe.cpp",
+      "source": "pr6",
+      "sha256": "6f0231a997103c4cc3b8a507d06cf3f948903c5904d9d5e5ae1f0fb427361602"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_visual_probe.hpp",
+      "source": "pr6",
+      "sha256": "5b364100ad9b13cf1c35711e5a19466f0a6d8f6eeb1a446b5bfaf5dc511bdebb"
+    },
+    {
+      "path": "client/apps/native-store-client/source/shellui/store_visual_status.hpp",
+      "source": "pr6",
+      "sha256": "871a4b7a2a8704fe97fc348129a30576f7c8d84f282632a495abe3509f1e93c8"
+    },
+    {
+      "path": "client/apps/native-store-client/tools/build-store-public.sh",
+      "source": "pr6",
+      "sha256": "782a46b8f5db6fe5740489fbbd8f4693e863bc5a8ad3693e9b8add8ee506f024"
+    },
+    {
+      "path": "client/apps/native-store-client/tools/build-store-windows.py",
+      "source": "pr6",
+      "sha256": "7a4526b52f34442486f776c29032e323e1544b5b6ba3b4b42a618e0efe809ef8"
+    },
+    {
+      "path": "client/apps/native-store-client/tools/check_store_public_artifacts.py",
+      "source": "pr6",
+      "sha256": "fa250f748ac86c0216e06fb68c0fb3ad6155d6578f3a58ee60e817e404752ad0"
+    },
+    {
+      "path": "client/apps/native-store-client/tools/export-store-public-source.py",
+      "source": "pr6",
+      "sha256": "45391fe03b5e83baf010b03befb95b0091118213ac5abd2c795bd7699ba8099c"
+    },
+    {
+      "path": "client/apps/native-store-client/tools/libSceCommonDialog.c",
+      "source": "pr6",
+      "sha256": "cd1a0fcba507bcffc1d6c763ae70266840c5fca7eeb96f70f37697f1d1f2b4bf"
+    },
+    {
+      "path": "client/apps/native-store-client/tools/store-diagnostic-log-test.cpp",
+      "source": "pr6",
+      "sha256": "9105ad33effb96efdb367578ac864ba442f72cee3cf4b577f9c8d2ec52b51000"
+    },
+    {
+      "path": "client/apps/native-store-client/tools/store-install-reply-test.cpp",
+      "source": "pr6",
+      "sha256": "dc48de283c7440692fa6a0f3bf2afc5cd76fc4fe8d1b3ab5895b2e6f2c667322"
+    },
+    {
+      "path": "client/apps/native-store-client/tools/store-scene-retry-test.cpp",
+      "source": "pr6",
+      "sha256": "9a4987c05b05124eaed4b3b52d6985cf634d63ab7bd2ed447defc3ebdb187ca7"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/adapter.js",
+      "source": "pr6",
+      "sha256": "158786bff5cd3a17bc85b8e89131b4893e9b0a463b74a6b6e26b8e6293c98053"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/bgs-adapter.js",
+      "source": "pr6",
+      "sha256": "f3390a7b48d5955aed7832e112cdb3a312a9b8c6a67ebf77ea6b16a991fd9a5e"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/catalog-adapter.js",
+      "source": "pr6",
+      "sha256": "a9704564c0d22234e4812ce5c5f7d774ee29979ad82fc9a55f58295d84f5e699"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/diagnostics.js",
+      "source": "pr6",
+      "sha256": "c22988c0d9f3ed194fd7f5745ae8d1a9b655736d1227dac91a29ee853f2fd200"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/diagnostics.test.js",
+      "source": "pr6",
+      "sha256": "43436b066d5f25f38cf515c5e0e210d4801dcd0757787335340d14ce03224aa6"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/image-adapter.js",
+      "source": "pr6",
+      "sha256": "bf8d17c436e629d15f20ce5f8fca9d0404970ea9856c54e4d790e05b60263085"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/install-press-observer.js",
+      "source": "pr6",
+      "sha256": "93adf321a025a42f4cb34e8144a58646394b47e814828e2f9745f683b18c1b89"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/install-progress.test.js",
+      "source": "pr6",
+      "sha256": "155db616990b64e026889701b239bfdab97da5ed03e91ca6b830a4fe804bc00c"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/missing-cache.test.js",
+      "source": "pr6",
+      "sha256": "b362e3e7916d35394405949ec37abe806c87ed09f8e7860bf407251bf523e0bf"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/navigation-adapter.js",
+      "source": "pr6",
+      "sha256": "4577286057061c3f8fe93aefb511b16950afa657e99081aaa3a130deea0b6415"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/search-action-observer.js",
+      "source": "pr6",
+      "sha256": "c3e734bd08f7940248692eafd5c4357655a2a2b2745b0c5cc40340fc0940a538"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/search-back-adapter.js",
+      "source": "pr6",
+      "sha256": "403154e76bbaefd50b7dc743c4cd64880e8ca3b44f4424c92c0af4397ef61de8"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/search-mailbox-client.js",
+      "source": "pr6",
+      "sha256": "44ec2b369db86c6d2761d099a6a640ffb9095588d29feb20936edcdebfa8ff3c"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/tile-media.test.js",
+      "source": "pr6",
+      "sha256": "91fc38bcb6c6d00455c1c58ab812b865663117a94fb1a6870f0ccabd5bb61277"
+    },
+    {
+      "path": "client/apps/store-rnps-js-hook/utility-adapter.js",
+      "source": "pr6",
+      "sha256": "fba171a0ca7452e55362d3be649a362afb9c515e0df97f9e03954a66455cb704"
+    },
+    {
+      "path": "client/FIRMWARE-13.60.md",
+      "source": "pr6",
+      "sha256": "abb632d0be4cf3a85e5ccf34f2b540ee4d7d3dda98488ba8d19932b75995a171"
+    },
+    {
+      "path": "client/LICENSE",
+      "source": "pr6",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "path": "client/NOTICE.md",
+      "source": "pr6",
+      "sha256": "b123d88b34434c38e2954f7131c5c580ae51404117d1943b627c83b901306745"
+    },
+    {
+      "path": "client/README.md",
+      "source": "pr6",
+      "sha256": "9447b8b9b500ad40b94b049ab625ff32f811803677a54bae315fa7c2b5846696"
+    },
+    {
+      "path": "client/scripts/invoke-msys2.ps1",
+      "source": "pr6",
+      "sha256": "dbb1e48f925c976edc76118f7928f973a3702f4fa4f3a767c4eeff97a9fe7672"
+    },
+    {
+      "path": "client/scripts/prospero-lld-spawn.c",
+      "source": "pr6",
+      "sha256": "0660265d60dd543a20f9e3390ee9f70529d872b3910b5d4a216266f8299ed332"
+    },
+    {
+      "path": "client/source-manifest.json",
+      "source": "pr6",
+      "sha256": "74148b49cf94dc152df1378ea97a0849f8770942a18925d21aef24d3d9ef3f62"
+    },
+    {
+      "path": "client/STORE-DIAGNOSTICS.md",
+      "source": "pr6",
+      "sha256": "18c311bf34dd94d1a824907a816674520f3dde51e44de3bb967bac0df0b51235"
+    }
+  ]
+}

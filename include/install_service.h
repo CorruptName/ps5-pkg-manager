@@ -23,15 +23,28 @@ typedef struct {
 typedef struct {
     char status[16];
     char src_type[8];
-    uint32_t remain_time;
+    float remain_time;
     uint64_t downloaded_size;
     uint64_t initial_chunk_size;
     uint64_t total_size;
     uint32_t promote_progress;
+    unsigned char reserved[100];
     SceAppInstallErrorInfo error_info;
+    char patch_version[12];
     int32_t local_copy_percent;
     bool is_copy_only;
 } SceAppInstallStatusInstalled;
+
+#ifdef __cplusplus
+#define INSTALL_ABI_ASSERT static_assert
+#else
+#define INSTALL_ABI_ASSERT _Static_assert
+#endif
+/* Same native layout as the working Store install_lifecycle.h. These are
+ * native output buffers, not just a selection of fields for the UI. */
+INSTALL_ABI_ASSERT(sizeof(SceAppInstallStatusInstalled) == 0x2c8, "AppInstUtil status size");
+INSTALL_ABI_ASSERT(offsetof(SceAppInstallStatusInstalled, error_info) == 0xa0, "AppInstUtil error offset");
+INSTALL_ABI_ASSERT(offsetof(SceAppInstallStatusInstalled, local_copy_percent) == 0x2c0, "AppInstUtil copy offset");
 
 /* Local failures are distinct from errors returned by AppInstUtil. */
 #define INSTALL_SERVICE_UNAVAILABLE (-2001)

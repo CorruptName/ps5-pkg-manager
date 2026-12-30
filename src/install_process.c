@@ -84,6 +84,7 @@ int install_process_start(int *ipc_fd) {
     size_t sent = 0;
     while (sent < elf_size) {
         ssize_t n = send(elfldr_fd, install_helper_elf + sent, elf_size - sent, 0);
+        if (n < 0 && errno == EINTR) continue;
         if (n <= 0) {
             install_log("[HELPER] send to elfldr failed at %zu/%zu bytes: %s",
                         sent, elf_size, strerror(errno));
@@ -112,6 +113,8 @@ int install_process_start(int *ipc_fd) {
     /* 4. Wait for the helper process to connect back to our listener while capturing output */
     install_log("[HELPER] waiting for helper connection on 127.0.0.1:%d...", INSTALL_IPC_PORT);
     int conn_fd = -1;
+    int wait_error = ETIMEDOUT;
+    size_t output_bytes = 0;
     int64_t wait_start = install_ipc_now_ms();
     while (install_ipc_now_ms() - wait_start < 25000) {
         struct pollfd pfds[2];
@@ -127,6 +130,7 @@ int install_process_start(int *ipc_fd) {
         int pr = poll(pfds, nfds, 200);
         if (pr < 0) {
             if (errno == EINTR) continue;
+            wait_error = errno;
             install_log("[HELPER] poll error: %s", strerror(errno));
             break;
         }
@@ -135,6 +139,7 @@ int install_process_start(int *ipc_fd) {
             char out_buf[1024];
             ssize_t nr = read(elfldr_fd, out_buf, sizeof(out_buf) - 1);
             if (nr > 0) {
+                output_bytes += (size_t)nr;
                 out_buf[nr] = '\0';
                 char *saveptr = NULL;
                 char *line = strtok_r(out_buf, "\r\n", &saveptr);
@@ -143,6 +148,9 @@ int install_process_start(int *ipc_fd) {
                     line = strtok_r(NULL, "\r\n", &saveptr);
                 }
             } else if (nr == 0 || (nr < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)) {
+                install_log("[HELPER] loader output closed eof=%d read_errno=%d revents=0x%X bytes=%zu elapsed_ms=%lld",
+                    nr == 0, nr < 0 ? errno : 0, pfds[1].revents, output_bytes,
+                    (long long)(install_ipc_now_ms() - wait_start));
                 close(elfldr_fd);
                 elfldr_fd = -1;
             }
@@ -165,7 +173,10 @@ int install_process_start(int *ipc_fd) {
     close(listen_fd);
 
     if (conn_fd < 0) {
-        install_log("[HELPER] wait for helper connection timed out");
+        install_log("[HELPER] callback wait failed errno=%d (%s) output_bytes=%zu elapsed_ms=%lld",
+                    wait_error, strerror(wait_error), output_bytes,
+                    (long long)(install_ipc_now_ms() - wait_start));
+        errno = wait_error;
         return -1;
     }
 

@@ -6,7 +6,7 @@
 
 /* Same build and ABI at both ends; no pointers cross the socket. */
 #define INSTALL_IPC_MAGIC 0x504b4749u
-#define INSTALL_IPC_VERSION 2u
+#define INSTALL_IPC_VERSION 3u
 #define INSTALL_IPC_PORT 18843
 #define ELFLDR_PORT 9021
 /* Avoid descriptors used internally by the system image/libc at startup. */

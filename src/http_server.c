@@ -15,6 +15,14 @@
 #include "assets_cache_appcache.h"
 #include "assets_favicon_svg.h"
 #include "assets_icon_png.h"
+#ifdef PKGMGR_STORE_UI
+#include "assets_store_admin.h"
+#include "store_api.h"
+#include "store_queue_bridge.h"
+#include "store_art.h"
+#include "assets_store_defaults.h"
+#include <netinet/in.h>
+#endif
 #include "version.h"
 #include "smb_client.h"
 #include "leftovers.h"
@@ -239,8 +247,12 @@ static enum MHD_Result http_on_request(void *cls, struct MHD_Connection *conn,
         return handle_options(conn);
     }
 
-    /* Initial call for POST request: allocate post_state_t */
-    if (strcmp(method, "POST") == 0 && *con_cls == NULL) {
+    int body_method = !strcmp(method, "POST");
+#ifdef PKGMGR_STORE_UI
+    if (!strncmp(url, "/api/admin/", 11) && (!strcmp(method, "PUT") || !strcmp(method, "PATCH"))) body_method = 1;
+#endif
+    /* Buffer all supported write methods before routing. */
+    if (body_method && *con_cls == NULL) {
         post_state_t *ps = (post_state_t *)calloc(1, sizeof(post_state_t));
         if (!ps) return MHD_NO;
         *con_cls = ps;
@@ -248,11 +260,14 @@ static enum MHD_Result http_on_request(void *cls, struct MHD_Connection *conn,
     }
 
     /* Process upload data for POST request (capped to prevent OOM DoS) */
-    if (strcmp(method, "POST") == 0 && *upload_data_size != 0) {
+    if (body_method && *upload_data_size != 0) {
         post_state_t *ps = (post_state_t *)*con_cls;
         if (!ps) return MHD_NO;
         size_t body_limit = strcmp(url, "/api/queue") == 0 ? (512 * 1024) : strcmp(url, "/api/upload/icon") == 0
             ? WS_DIRECT_ICON_MAX : MAX_POST_BODY_SIZE - 1;
+#ifdef PKGMGR_STORE_UI
+        if (!strncmp(url, "/api/admin/", 11)) body_limit = 512 * 1024;
+#endif
         if (ps->oversize || *upload_data_size > body_limit - ps->size) {
             ps->oversize = 1;
             *upload_data_size = 0;
@@ -270,7 +285,7 @@ static enum MHD_Result http_on_request(void *cls, struct MHD_Connection *conn,
     }
 
     /* Reject oversized POST bodies with 413 */
-    if (strcmp(method, "POST") == 0 && *con_cls != NULL) {
+    if (body_method && *con_cls != NULL) {
         post_state_t *ps = (post_state_t *)*con_cls;
         if (ps && ps->oversize) {
             static const char err_big[] = "{\"error\":\"Payload Too Large\"}";
@@ -283,6 +298,31 @@ static enum MHD_Result http_on_request(void *cls, struct MHD_Connection *conn,
             return ret;
         }
     }
+
+#ifdef PKGMGR_STORE_UI
+    {
+        post_state_t *ps = (post_state_t *)*con_cls;
+        const union MHD_ConnectionInfo *info = MHD_get_connection_info(conn, MHD_CONNECTION_INFO_CLIENT_ADDRESS);
+        const struct sockaddr *peer = info ? info->client_addr : NULL;
+        int loopback = peer && peer->sa_family == AF_INET &&
+            ntohl(((const struct sockaddr_in *)peer)->sin_addr.s_addr) == INADDR_LOOPBACK;
+        if (peer && peer->sa_family == AF_INET6)
+            loopback = IN6_IS_ADDR_LOOPBACK(&((const struct sockaddr_in6 *)peer)->sin6_addr);
+        char *body = NULL;
+        int status = store_api_request(method, url,
+            MHD_lookup_connection_value(conn, MHD_HEADER_KIND, "Authorization"),
+            ps && ps->data ? ps->data : "", loopback, &body);
+        if (status) {
+            if (!body) return MHD_NO;
+            struct MHD_Response *resp = MHD_create_response_from_buffer(strlen(body), body, MHD_RESPMEM_MUST_FREE);
+            if (!resp) { free(body); return MHD_NO; }
+            MHD_add_response_header(resp, "Content-Type", "application/json");
+            MHD_add_response_header(resp, "Cache-Control", "no-store");
+            enum MHD_Result result = MHD_queue_response(conn, status, resp);
+            MHD_destroy_response(resp); return result;
+        }
+    }
+#endif
 
     /* Process-owned queue: bulk admission is atomic, mutations address job IDs. */
     if (!strcmp(url, "/api/queue") || !strncmp(url, "/api/queue/", 11)) {
@@ -523,6 +563,62 @@ static enum MHD_Result http_on_request(void *cls, struct MHD_Connection *conn,
         /* Unknown upload sub-path: fall through to 404 below. */
     }
 
+#ifdef PKGMGR_STORE_UI
+    const char *badge_prefix="/api/art/platform/";
+    const char *picker_prefix="/api/art/picker/";
+    int picker_art=!strncmp(url,picker_prefix,strlen(picker_prefix));
+    if (!strcmp(method,"GET") && (picker_art || !strncmp(url,badge_prefix,strlen(badge_prefix)))) {
+        size_t size=0;
+        const uint8_t *badge=picker_art ? store_picker_art(url+strlen(picker_prefix),&size) :
+            store_platform_badge(url+strlen(badge_prefix),&size);
+        if (badge) {
+            struct MHD_Response *resp=MHD_create_response_from_buffer(size,(void *)badge,MHD_RESPMEM_PERSISTENT);
+            if (!resp) return MHD_NO;
+            MHD_add_response_header(resp,"Content-Type","image/png");
+            MHD_add_response_header(resp,"Cache-Control","public, max-age=86400");
+            enum MHD_Result result=MHD_queue_response(conn,MHD_HTTP_OK,resp);
+            MHD_destroy_response(resp);
+            return result;
+        }
+    }
+    if (!strcmp(method, "GET") && !strcmp(url, "/api/art/kfc-placeholder-v1.png")) {
+        struct MHD_Response *resp = MHD_create_response_from_buffer(sizeof(store_placeholder_png),
+            (void *)store_placeholder_png, MHD_RESPMEM_PERSISTENT);
+        if (!resp) return MHD_NO;
+        MHD_add_response_header(resp, "Content-Type", "image/png");
+        MHD_add_response_header(resp, "Cache-Control", "public, max-age=86400");
+        enum MHD_Result result = MHD_queue_response(conn, MHD_HTTP_OK, resp);
+        MHD_destroy_response(resp); return result;
+    }
+
+    /* Additive, opt-in admin asset mount. Exact lookup never opens user paths.
+     * Existing PKG Manager / and its API remain the primary working interface. */
+    if (strcmp(method, "GET") == 0 &&
+        (strcmp(url, "/admin") == 0 || strncmp(url, "/admin/", 7) == 0)) {
+        const char *asset_path = (!strcmp(url, "/admin") || !strcmp(url, "/admin/"))
+            ? "/admin/index.html" : url;
+        for (size_t i = 0; i < STORE_ADMIN_ASSET_COUNT; i++) {
+            const store_admin_asset_t *asset = &store_admin_assets[i];
+            if (strcmp(asset_path, asset->path) != 0) continue;
+            struct MHD_Response *resp = MHD_create_response_from_buffer(
+                asset->size, (void *)asset->data, MHD_RESPMEM_PERSISTENT);
+            if (!resp) return MHD_NO;
+            MHD_add_response_header(resp, "Content-Type", asset->mime);
+            MHD_add_response_header(resp, "Cache-Control", "no-store");
+            MHD_add_response_header(resp, "X-Content-Type-Options", "nosniff");
+            enum MHD_Result ret = MHD_queue_response(conn, MHD_HTTP_OK, resp);
+            MHD_destroy_response(resp);
+            return ret;
+        }
+        struct MHD_Response *resp = MHD_create_response_from_buffer(
+            9, (void *)"Not found", MHD_RESPMEM_PERSISTENT);
+        if (!resp) return MHD_NO;
+        enum MHD_Result ret = MHD_queue_response(conn, MHD_HTTP_NOT_FOUND, resp);
+        MHD_destroy_response(resp);
+        return ret;
+    }
+#endif
+
     /* ── GET / or /index.html ──────────────────────────────────── */
     if (strcmp(method, "GET") == 0 &&
         (strcmp(url, "/") == 0 || strcmp(url, "/index.html") == 0 || strcmp(url, "/index.htm") == 0)) {
@@ -702,8 +798,39 @@ static enum MHD_Result http_on_request(void *cls, struct MHD_Connection *conn,
     }
 
     /* ── GET /api/icon ─────────────────────────────────────────── */
-    if (strcmp(method, "GET") == 0 && strcmp(url, "/api/icon") == 0) {
+    int store_icon = 0;
+#ifdef PKGMGR_STORE_UI
+    store_icon = strlen(url) == 44 && !strncmp(url, "/api/art/pkgmgr-", 16) && !strcmp(url + 40, ".png");
+#endif
+    if (strcmp(method, "GET") == 0 && (strcmp(url, "/api/icon") == 0 || store_icon)) {
         const char *pkg_path = MHD_lookup_connection_value(conn, MHD_GET_ARGUMENT_KIND, "path");
+#ifdef PKGMGR_STORE_UI
+        pkg_detail_t selected;
+        if (store_icon) {
+            char id[25]; memcpy(id, url + 16, 24); id[24] = 0;
+            if (store_find_package(id, &selected) != 200) {
+                struct MHD_Response *resp = MHD_create_response_from_buffer(0, NULL, MHD_RESPMEM_PERSISTENT);
+                if (!resp) return MHD_NO;
+                enum MHD_Result result = MHD_queue_response(conn, MHD_HTTP_NOT_FOUND, resp);
+                MHD_destroy_response(resp); return result;
+            }
+            pkg_path = selected.path;
+            const char *variant = MHD_lookup_connection_value(conn, MHD_GET_ARGUMENT_KIND, "original");
+            uint8_t *art = NULL;
+            size_t length = 0;
+            if (variant && strncmp(pkg_path, "live:", 5) &&
+                !store_original_art(&selected, id, variant, &art, &length)) {
+                struct MHD_Response *resp = MHD_create_response_from_buffer(length, art, MHD_RESPMEM_MUST_FREE);
+                if (!resp) { free(art); return MHD_NO; }
+                add_cors_headers(resp);
+                MHD_add_response_header(resp, "Content-Type", "image/png");
+                MHD_add_response_header(resp, "Cache-Control", "no-cache");
+                enum MHD_Result result = MHD_queue_response(conn, MHD_HTTP_OK, resp);
+                MHD_destroy_response(resp);
+                return result;
+            }
+        }
+#endif
         if (pkg_path && strncmp(pkg_path, "live:", 5) == 0) {
             uint8_t *icon_data = NULL;
             size_t icon_size = 0;
@@ -723,12 +850,19 @@ static enum MHD_Result http_on_request(void *cls, struct MHD_Connection *conn,
             uint8_t *icon_data = NULL;
             size_t icon_size = 0;
 
+            /* The manifest may describe a moved or temporarily offline file.
+             * Prefer its validated local icon without touching the NAS. */
+            pkg_detail_t cached_detail;
+            int local_cache_hit = 0;
+            if (pkg_scanner_find_by_path(pkg_path, &cached_detail) == 0)
+                local_cache_hit = pkg_cache_get_icon_for_detail(&cached_detail, &icon_data, &icon_size) == 0;
+
             /* 1. SMB fast path: the scanner already knows icon_offset/size, so a
                single direct pread (one SMB connection) suffices. Doing the
                checksum+cache dance first costs 3 connections per icon, which
                melts the server when a Details page fires 10-20 icon requests
                concurrently (timeouts, resets, broken images). */
-            if (is_smb) {
+            if (!icon_data && is_smb) {
                 pkg_detail_t detail;
                 if (pkg_scanner_find_by_path(pkg_path, &detail) == 0 &&
                     detail.has_icon && detail.icon_offset > 0 && detail.icon_size > 0) {
@@ -798,7 +932,9 @@ static enum MHD_Result http_on_request(void *cls, struct MHD_Connection *conn,
                         if (icon_compute_blurhash(icon_data, icon_size, bh, sizeof(bh)) == 0) {
                             char checksum[64] = {0};
                             pkg_scanner_set_blurhash(pkg_path, bh);
-                            if (pkg_cache_calc_checksum(pkg_path, checksum, sizeof(checksum)) == 0) {
+                            /* Do not turn a local icon hit back into a NAS
+                             * dependency just to persist an optional hash. */
+                            if (!local_cache_hit && pkg_cache_calc_checksum(pkg_path, checksum, sizeof(checksum)) == 0) {
                                 pkg_detail_t upd;
                                 memcpy(&upd, &detail, sizeof(upd));
                                 strncpy(upd.blurhash, bh, sizeof(upd.blurhash) - 1);
@@ -827,6 +963,10 @@ static enum MHD_Result http_on_request(void *cls, struct MHD_Connection *conn,
         }
 
         /* 404 Not Found */
+#ifdef PKGMGR_STORE_UI
+        if (store_icon)
+            install_log("[STORE] Artwork unavailable: id=%.24s (local cache and source read missed)", url + 16);
+#endif
         static const char not_found[] = "{\"error\":\"Icon not found\"}";
         struct MHD_Response *resp = MHD_create_response_from_buffer(
             sizeof(not_found) - 1, (void *)not_found, MHD_RESPMEM_PERSISTENT);
@@ -1609,6 +1749,11 @@ int http_server_start(int port) {
     if (g_daemon) {
         return 0; /* Already running */
     }
+#ifdef PKGMGR_STORE_UI
+    if (store_api_init("/data/pkgmgr/store") != 0) {
+        install_log("[STORE] Persistent admin service unavailable; Store APIs remain disabled");
+    }
+#endif
 
     if (port <= 0) {
         port = DEFAULT_HTTP_PORT;

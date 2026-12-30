@@ -33,6 +33,10 @@ void install_queue_shutdown(void);
 int install_queue_get_finished_ttl(void);
 void install_queue_set_finished_ttl(int seconds);
 int install_queue_add(const install_queue_request_t *requests, size_t count, uint64_t *ids);
+/* Store submissions also deduplicate jobs handed to PS5 Downloads. */
+int install_queue_add_store(const install_queue_request_t *request, uint64_t *id);
+int install_queue_add_store_group(const install_queue_request_t *requests, size_t count, uint64_t *ids);
+size_t install_queue_clear_ids(const uint64_t *ids, size_t count);
 int install_queue_add_json(const char *json, uint64_t *ids, size_t *count);
 int install_queue_add_paths(const char *base, const char *update);
 int install_queue_cancel(uint64_t id);

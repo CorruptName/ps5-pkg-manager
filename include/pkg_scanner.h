@@ -45,7 +45,8 @@ int pkg_scanner_find_by_path(const char *path, pkg_detail_t *out);
 typedef struct {
     int can_install;
     const char *disabled_reason;
-    int is_installed;
+    int is_installed; /* Base title exists. */
+    int package_installed; /* This base, update version or DLC content exists. */
     char installed_version[32];
 } pkg_install_eligibility_t;
 
